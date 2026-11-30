@@ -1121,6 +1121,12 @@ test("Liquid Parse for Symbols", async (t) => {
   t.assert.deepStrictEqual(engine.parseForSymbols("{{ collections.mine }}>"), ["collections.mine"]);
 
   t.assert.deepStrictEqual(engine.parseForSymbols("{{ collections.mine | test }}>"), ["collections.mine"]);
+
+  t.assert.deepStrictEqual(engine.parseForSymbols("{{ things[item.key] }}"), ["things", "item.key"]);
+  t.assert.deepStrictEqual(engine.parseForSymbols("{% assign k = item.key %}{{ things[k] }}"), ["item.key", "things"]);
+  t.assert.deepStrictEqual(engine.parseForSymbols("{% if item.on %}{{ title }}{% endif %}"), ["item.on", "title"]);
+  t.assert.deepStrictEqual(engine.parseForSymbols("{{ a | default: item.key }}"), ["a", "item.key"]);
+  t.assert.strictEqual(engine.parseForSymbols("{% include 'lookup.liquid' %}"), undefined);
 });
 
 test("Eleventy shortcode uses new built-in Liquid argument parsing behavior (spaces)", async (t) => {

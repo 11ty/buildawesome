@@ -888,6 +888,8 @@ test("Nunjucks Parse for Symbols", async (t) => {
     "test",
     "collections.mine",
   ]);
+
+  t.assert.strictEqual(engine.parseForSymbols("{% include 'lookup.njk' %}"), undefined);
 });
 
 test("Nunjucks Parse for Symbols with custom block", async (t) => {

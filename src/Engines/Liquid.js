@@ -236,6 +236,19 @@ export default class Liquid extends TemplateEngine {
 		return args;
 	}
 
+	// Argument tokens for LiquidJS static analysis (see `parseForSymbols`)
+	static *argumentTokens(tag) {
+		if (tag.legacyArgs) {
+			for (let arg of Liquid.parseArguments(tag.legacyArgs)) {
+				yield new Tokenizer(arg).readValue();
+			}
+		} else if (tag.orderedArgs) {
+			for (let token of tag.orderedArgs) {
+				yield token.kind === TokenKind.Hash ? token.value : token;
+			}
+		}
+	}
+
 	addShortcode(shortcodeName, shortcodeFn) {
 		let _t = this;
 		this.addTag(shortcodeName, function (liquidEngine) {
@@ -247,6 +260,8 @@ export default class Liquid extends TemplateEngine {
 					} else {
 						this.legacyArgs = tagToken.args;
 					}
+					// `registerTag` drops methods other than `parse`/`render` from plain tag objects
+					this.arguments = () => Liquid.argumentTokens(this);
 				},
 				render: function* (ctx) {
 					let argArray = [];
@@ -292,6 +307,12 @@ export default class Liquid extends TemplateEngine {
 						});
 
 					stream.start();
+
+					// `registerTag` drops methods other than `parse`/`render` from plain tag objects
+					this.arguments = () => Liquid.argumentTokens(this);
+					this.children = function* () {
+						return this.templates;
+					};
 				},
 				render: function* (ctx /*, emitter*/) {
 					let argArray = [];
@@ -315,6 +336,24 @@ export default class Liquid extends TemplateEngine {
 		});
 	}
 
+	static PARTIAL_TAGS = new Set(["include", "render"]);
+
+	// e.g. `["collections", "all", 0]` => `collections.all[0]`, nested variables are reported on their own
+	static segmentsToPath(segments) {
+		let path = "";
+		for (let segment of segments) {
+			if (typeof segment === "number") {
+				path += `[${segment}]`;
+			} else if (typeof segment === "string") {
+				path += path ? `.${segment}` : segment;
+			} else {
+				break;
+			}
+		}
+		return path;
+	}
+
+	// Returns `undefined` when symbols can’t be known without rendering (partials)
 	parseForSymbols(str) {
 		if (!str) {
 			return [];
@@ -323,6 +362,22 @@ export default class Liquid extends TemplateEngine {
 		let tokenizer = new Tokenizer(str);
 		/** @type {Array} */
 		let tokens = tokenizer.readTopLevelTokens();
+		if (
+			tokens.some((token) => token.kind === TokenKind.Tag && Liquid.PARTIAL_TAGS.has(token.name))
+		) {
+			return;
+		}
+
+		try {
+			let paths = this.liquidLib
+				.globalVariableSegmentsSync(str, { partials: false })
+				.map((segments) => Liquid.segmentsToPath(segments))
+				.filter(Boolean);
+			return Array.from(new Set(paths));
+		} catch {
+			// Fall back to output tokens only
+		}
+
 		let symbols = tokens
 			.filter((token) => token.kind === TokenKind.Output)
 			.map((token) => {

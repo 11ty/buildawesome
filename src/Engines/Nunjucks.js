@@ -468,7 +468,7 @@ export default class Nunjucks extends TemplateEngine {
 		return ext;
 	}
 
-	/* Outputs an Array of lodash get selectors */
+	/* Outputs an Array of lodash get selectors, or `undefined` when symbols can’t be known without rendering (includes) */
 	parseForSymbols(str) {
 		if (!str) {
 			return [];
@@ -477,6 +477,9 @@ export default class Nunjucks extends TemplateEngine {
 		let obj = parser.parse(str, this._getParseExtensions());
 		if (!obj) {
 			return [];
+		}
+		if (obj.findAll(nodes.Include).length > 0) {
+			return;
 		}
 		let linesplit = str.split("\n");
 		let values = obj.findAll(nodes.Value);

@@ -617,10 +617,14 @@ class TemplateContent {
 		}
 
 		if (Array.isArray(str)) {
-			return str
+			let symbols = str
 				.filter((entry) => typeof entry === "string")
-				.map((entry) => engine.parseForSymbols(entry))
-				.flat();
+				.map((entry) => engine.parseForSymbols(entry));
+			// One entry that needs rendering (e.g. an include) means the whole array does
+			if (symbols.includes(undefined)) {
+				return;
+			}
+			return symbols.flat();
 		}
 		if (typeof str === "string") {
 			return engine.parseForSymbols(str);
