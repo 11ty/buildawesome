@@ -838,6 +838,17 @@ class Template extends TemplateContent {
 		}
 	}
 
+	async #getGitTimestamp(fn) {
+		try {
+			return await fn(this.inputPath);
+		} catch (e) {
+			this.#warnOnce(
+				"git-not-found",
+				"Warning: `git` was not found, so `date: git Created` and `date: git Last Modified` fall back to the current date.",
+			);
+		}
+	}
+
 	// e.g. ./articles/first.md › populatedCategories › collections (deferred) or ./index.md › title (not yet run)
 	#warnEarlyRead(path) {
 		let prefix = `Warning: computed data was read before it resolved, so the read got its previous value (often \`undefined\`): ${[this.inputPath, ...path].join(" › ")}.`;
@@ -1450,7 +1461,7 @@ class Template extends TemplateContent {
 			// special strings
 			if (!this.isVirtualTemplate()) {
 				if (dateValue.toLowerCase() === "git last modified") {
-					let timestamp = await getUpdatedTimestamp(this.inputPath);
+					let timestamp = await this.#getGitTimestamp(getUpdatedTimestamp);
 					if (timestamp) {
 						debug(
 							`getMappedDate: found git last modified timestamp for ${this.inputPath}: %o`,
@@ -1466,7 +1477,7 @@ class Template extends TemplateContent {
 					return this._getDateInstance("ctimeMs");
 				}
 				if (dateValue.toLowerCase() === "git created") {
-					let timestamp = await getCreatedTimestamp(this.inputPath);
+					let timestamp = await this.#getGitTimestamp(getCreatedTimestamp);
 					if (timestamp) {
 						debug(
 							`getMappedDate: found git created timestamp for ${this.inputPath}: %o`,

@@ -13,6 +13,7 @@ import TemplateContent from "../src/TemplateContent.js";
 import TemplateMap from "../src/TemplateMap.js";
 import TemplateConfig from "../src/TemplateConfig.js";
 import { getCreatedTimestamp, getUpdatedTimestamp } from "../src/Util/Git.js";
+import { spawnAsync } from "../src/Util/spawn.js";
 import PathNormalizer from "../src/Util/PathNormalizer.js";
 import { normalizeNewLines } from "./Util/normalizeNewLines.js";
 import { isTypeScriptSupported } from "../src/Util/TypeScriptFeatureTest.cjs";
@@ -669,6 +670,10 @@ test("#2224: date 'git created' populates page.date", async (t) => {
 
 test("git getCreatedTimestamp returns undefined on nonexistent path", async (t) => {
   t.assert.strictEqual(await getCreatedTimestamp("./test/invalid.invalid"), undefined);
+});
+
+test("spawnAsync rejects when the command does not exist", async (t) => {
+  await t.assert.rejects(spawnAsync("no-such-command-11ty-xyz", []), { code: "ENOENT" });
 });
 
 test("Does pathPrefix affect page URLs", async (t) => {

@@ -12,7 +12,10 @@ const getCreatedTimestamp = memoize(async function (filePath) {
 		// parseInt removes trailing \n
 		return parseInt(timestamp, 10) * 1000;
 	} catch (e) {
-		// do nothing
+		// Missing `git` is surfaced so Template can warn about it.
+		if (e?.code === "ENOENT") {
+			throw e;
+		}
 	}
 });
 
@@ -26,7 +29,10 @@ const getUpdatedTimestamp = memoize(async function (filePath) {
 		);
 		return parseInt(timestamp, 10) * 1000;
 	} catch (e) {
-		// do nothing
+		// Missing `git` is surfaced so Template can warn about it.
+		if (e?.code === "ENOENT") {
+			throw e;
+		}
 	}
 });
 

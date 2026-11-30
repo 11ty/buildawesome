@@ -14,6 +14,9 @@ export function spawnAsync(command, args, options) {
 		err.push(data.toString("utf8"));
 	});
 
+	// Missing binaries (ENOENT) emit "error", not "close".
+	cmd.on("error", reject);
+
 	cmd.on("close", (code) => {
 		if (err.length > 0) {
 			reject(err.join("\n"));
