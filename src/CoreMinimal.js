@@ -800,17 +800,20 @@ Verbose Output: ${this.verboseMode}`;
 		throw new Error("Feature removed in v4: https://github.com/11ty/eleventy/issues/3382");
 	}
 
-	/*
-	 * If the active queue has a mix of template/non-template files (includes, etc), swap to run a full build
-	 */
+	/** @param {string[]} queuedFiles */
 	isIncrementalBuildPossible(queuedFiles = []) {
+		// Any queued file that isn't a template, passthrough copy or tracked template dependency swaps to a full build
 		let uses = this.eleventyConfig.usesGraph;
 		return queuedFiles.every((path) => {
 			// e.g. an include or layout file
 			if (uses.hasDependants(path)) {
 				return this.#isTrackedTemplateDependency(path);
 			}
-			return this.directories.isTemplateFile(path) || this.#isPassthroughCopyFile(path);
+			// e.g. `eleventy.config.js` is in the input directory but isn't a template
+			return (
+				(this.directories.isTemplateFile(path) && this.extensionMap.hasEngine(path)) ||
+				this.#isPassthroughCopyFile(path)
+			);
 		});
 	}
 

@@ -221,6 +221,43 @@ describe("Incremental includes", { concurrency: true }, () => {
     t.assert.strictEqual(elev.isIncrementalBuildPossible([`./${assets}/style.css`]), true);
   });
 
+  test("Config change runs a full build", async (t) => {
+    let dir = createProject("config-reset");
+    let { elev, trigger, read } = await getWatchInstance(dir);
+
+    t.assert.strictEqual(elev.isIncrementalBuildPossible([`./${dir}/eleventy.config.js`]), false);
+
+    // `extra.txt` isn’t watched until the reset adds its passthrough copy, so only the config change arrives
+    fs.writeFileSync(path.join(dir, "extra.txt"), "Extra");
+    await trigger(
+      "eleventy.config.js",
+      `export default function($config) { $config.addPassthroughCopy("${dir}/extra.txt"); };`,
+    );
+    t.assert.strictEqual(read("extra.txt"), "Extra");
+  });
+
+  test("Config dependency change runs a full build", async (t) => {
+    let dir = createProject("config-dependency");
+    fs.mkdirSync(path.join(dir, "_config"));
+    fs.writeFileSync(path.join(dir, "_config/passthrough.js"), "export default function($config) {};");
+    fs.writeFileSync(
+      path.join(dir, "eleventy.config.js"),
+      `import passthrough from "./_config/passthrough.js";\nexport default function($config) { $config.addPlugin(passthrough); };`,
+    );
+    let { elev, trigger, read } = await getWatchInstance(dir);
+
+    // `startWatch` is stubbed, config dependencies are only known after a rebuild
+    await trigger("static.njk");
+    t.assert.strictEqual(elev.isIncrementalBuildPossible([`./${dir}/_config/passthrough.js`]), false);
+
+    fs.writeFileSync(path.join(dir, "extra.txt"), "Extra");
+    await trigger(
+      "_config/passthrough.js",
+      `export default function($config) { $config.addPassthroughCopy("${dir}/extra.txt"); };`,
+    );
+    t.assert.strictEqual(read("extra.txt"), "Extra");
+  });
+
   function addDataFiles(dir) {
     fs.mkdirSync(path.join(dir, "blog"), { recursive: true });
     fs.writeFileSync(path.join(dir, "blog/blog.11tydata.json"), JSON.stringify({ name: "Blog", tags: ["blog"] }));
