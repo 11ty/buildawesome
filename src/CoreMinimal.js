@@ -802,14 +802,14 @@ Verbose Output: ${this.verboseMode}`;
 
 	/** @param {string[]} queuedFiles */
 	isIncrementalBuildPossible(queuedFiles = []) {
-		// Any queued file that isn't a template, passthrough copy or tracked template dependency swaps to a full build
+		// Any queued file that isn’t a template, passthrough copy or tracked template dependency swaps to a full build
 		let uses = this.eleventyConfig.usesGraph;
 		return queuedFiles.every((path) => {
 			// e.g. an include or layout file
 			if (uses.hasDependants(path)) {
 				return this.#isTrackedTemplateDependency(path);
 			}
-			// e.g. `eleventy.config.js` is in the input directory but isn't a template
+			// e.g. `eleventy.config.js` is in the input directory but isn’t a template
 			return (
 				(this.directories.isTemplateFile(path) && this.extensionMap.hasEngine(path)) ||
 				this.#isPassthroughCopyFile(path)
