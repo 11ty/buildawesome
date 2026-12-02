@@ -809,7 +809,7 @@ Verbose Output: ${this.verboseMode}`;
 			if (uses.hasDependants(path)) {
 				return this.#isTrackedTemplateDependency(path);
 			}
-			// e.g. `eleventy.config.js` is in the input directory but isn’t a template
+			// e.g. `buildawesome.config.js` is in the input directory but isn’t a template
 			return (
 				(this.directories.isTemplateFile(path) && this.extensionMap.hasEngine(path)) ||
 				this.#isPassthroughCopyFile(path)
