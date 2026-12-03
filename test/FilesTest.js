@@ -354,6 +354,38 @@ test("Glob Watcher Files", async (t) => {
   ]);
 });
 
+test("Glob Watcher Files with a file input", async (t) => {
+  let $config = await getTemplateConfigInstance({
+    dir: {
+      input: "test/stubs/pagedate.njk"
+    }
+  });
+
+  let { eleventyFiles: evf } = getEleventyFilesInstance(["njk"], $config);
+
+  t.assert.deepStrictEqual(evf.getGlobWatcherFiles(), [
+    "./test/stubs/pagedate.njk",
+    "./test/stubs/_includes/**",
+    "./test/stubs/_data/**",
+  ]);
+});
+
+test("Glob Watcher Files with a glob input", async (t) => {
+  let $config = await getTemplateConfigInstance({
+    dir: {
+      input: "test/stubs/*.njk"
+    }
+  });
+
+  let { eleventyFiles: evf } = getEleventyFilesInstance(["njk"], $config);
+
+  t.assert.deepStrictEqual(evf.getGlobWatcherFiles(), [
+    "./test/stubs/*.njk",
+    "./test/stubs/_includes/**",
+    "./test/stubs/_data/**",
+  ]);
+});
+
 test("Glob Watcher Files with File Extension Passthroughs", async (t) => {
   let $config = await getTemplateConfigInstance({
     dir: {

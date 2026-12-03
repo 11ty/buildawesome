@@ -176,6 +176,13 @@ export default class Core extends CoreFs {
 		);
 	}
 
+	// e.g. `.gitignore` or `.eleventyignore`
+	#isIgnoreFileChange(queue = []) {
+		let normalize = (path) => TemplatePath.addLeadingDotSlash(TemplatePath.normalize(path));
+		let ignoreFiles = new Set(this.eleventyFiles.getIgnoreFiles().map(normalize));
+		return queue.some((path) => ignoreFiles.has(normalize(path)));
+	}
+
 	#isAdditionalWatchTarget(path) {
 		let changedPath = TemplatePath.normalize(path);
 		return this.config.additionalWatchTargets.flat().some((target) => {
@@ -206,6 +213,7 @@ export default class Core extends CoreFs {
 
 		let queue = this.watchQueue.getActiveQueue();
 		let isResetConfig = this.#shouldResetConfig(queue);
+		let isIgnoreFileChange = this.#isIgnoreFileChange(queue);
 
 		for (let p of queue) {
 			this.#resetFileInWatchQueue(p, isResetConfig);
@@ -237,9 +245,13 @@ export default class Core extends CoreFs {
 				forceFullBuild: isResetConfig,
 			});
 
-			if (isResetConfig) {
-				// make sure this happens after write()
+			// make sure this happens after write()
+			if (isResetConfig || isIgnoreFileChange) {
+				// Watcher ignores are only read when a watcher starts
 				await this.startWatch();
+			}
+			if (isResetConfig) {
+				await this.eleventyServe.resetPassthroughCopyWatcher();
 			}
 
 			this.watchTargets.reset();

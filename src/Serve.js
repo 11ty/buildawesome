@@ -279,9 +279,7 @@ export default class Serve {
 			// Fix for missing globs in Chokidar@4
 			let copyWatch = new Watch(this.eleventyConfig);
 			copyWatch.watchTargets(this.#watchTargets);
-			// Careful with ignores here: https://github.com/11ty/eleventy/issues/1134
-			// v4.0.0-alpha.11: reuses watchIgnores here to fix #4351
-			copyWatch.addIgnores(this.eleventyConfig?.userConfig?.watchIgnores ?? []);
+			copyWatch.addIgnores(this.#getPassthroughCopyWatchIgnores());
 
 			await copyWatch.start();
 
@@ -377,9 +375,20 @@ export default class Serve {
 		}
 	}
 
+	// Careful with ignores here: https://github.com/11ty/eleventy/issues/1134
+	// v4.0.0-alpha.11: reuses watchIgnores here to fix #4351
+	#getPassthroughCopyWatchIgnores() {
+		return this.eleventyConfig?.userConfig?.watchIgnores ?? [];
+	}
+
 	// when the configuration file changes (but server options *may* not, which would otherwise trigger restart())
 	resetConfig() {
 		this.#watchTargets = new Set();
+	}
+
+	// After a configuration reset, so removed passthrough copy globs and changed `watchIgnores` apply
+	async resetPassthroughCopyWatcher() {
+		await this.#chokidar?.reset(this.#watchTargets, this.#getPassthroughCopyWatchIgnores());
 	}
 
 	// Restart the server entirely

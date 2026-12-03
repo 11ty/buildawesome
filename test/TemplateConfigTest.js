@@ -409,6 +409,13 @@ test(".addWatchTarget adds a watch target", async (t) => {
   t.assert.deepStrictEqual(cfg.additionalWatchTargets, ["/testdirectory/"]);
 });
 
+test(".addWatchTarget with an array and resetConfig adds each target", async (t) => {
+  let templateCfg = new TemplateConfig(defaultConfig, "./test/stubs/config.cjs");
+  templateCfg.userConfig.addWatchTarget(["./a.json", "./b.json"], { resetConfig: true });
+
+  t.assert.deepStrictEqual(Array.from(templateCfg.userConfig.watchTargetsConfigReset), ["./a.json", "./b.json"]);
+});
+
 test("Nested .addPlugin calls", async (t) => {
   t.plan(2);
   let templateCfg = new TemplateConfig();

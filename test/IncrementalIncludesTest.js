@@ -234,6 +234,26 @@ describe("Incremental includes", { concurrency: true }, () => {
     t.assert.strictEqual(elev.isIncrementalBuildPossible([`./${dir}/image.png`]), true);
   });
 
+  test("Ignore file change restarts the watchers", async (t) => {
+    let dir = createProject("ignore-file");
+    let { elev, trigger } = await getWatchInstance(dir, {
+      config($config) {
+        $config.setUseGitIgnore(false);
+      },
+    });
+
+    let restarts = 0;
+    elev.startWatch = async () => {
+      restarts++;
+    };
+
+    await trigger("static.njk");
+    t.assert.strictEqual(restarts, 0);
+
+    await trigger(".eleventyignore", "header.njk");
+    t.assert.strictEqual(restarts, 1);
+  });
+
   test("Config change runs a full build", async (t) => {
     let dir = createProject("config-reset");
     let { elev, trigger, read } = await getWatchInstance(dir);

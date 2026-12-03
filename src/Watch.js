@@ -10,6 +10,8 @@ export class Watch {
 	#ignoredGlobs = [];
 	/** @type {Promise} */
 	#ready;
+	/** @type {Array} */
+	#listeners = [];
 
 	constructor(config) {
 		if (!config || config.constructor.name !== "TemplateConfig") {
@@ -60,6 +62,9 @@ export class Watch {
 		options.ignored = [...this.#ignoredGlobs, ...options.ignored];
 
 		this.#chokidar = chokidar.watch(this.#watchedGlobs, options);
+		for (let [event, callback] of this.#listeners) {
+			this.#chokidar.on(event, callback);
+		}
 
 		// Note: if there are no watch targets the `ready` event doesn’t fire so skip it
 		if (this.#watchedGlobs.length > 0) {
@@ -79,8 +84,20 @@ export class Watch {
 		return this.#chokidar.getWatched();
 	}
 
+	// Replaces the targets and ignores of a started watcher, keeping its listeners (e.g. the dev server’s)
+	async reset(targets = [], ignores = []) {
+		await this.close();
+		this.#chokidar = undefined;
+		this.#watchedGlobs = [];
+		this.#ignoredGlobs = [];
+		this.watchTargets(targets);
+		this.addIgnores(ignores);
+		await this.start();
+	}
+
 	on(event, callback) {
-		this.#chokidar.on(event, callback);
+		this.#listeners.push([event, callback]);
+		this.#chokidar?.on(event, callback);
 	}
 
 	emit(event, ...args) {

@@ -22,3 +22,17 @@ test("watchTargets accepts a Set", (t) => {
   let watch = new Watch(new TemplateConfig());
   t.assert.doesNotThrow(() => watch.watchTargets(new Set(["./_site/**/*.css"])));
 });
+
+test("reset keeps listeners on the new watcher", async (t) => {
+  let watch = new Watch(new TemplateConfig());
+  await watch.start();
+  t.after(() => watch.close());
+
+  let added = [];
+  watch.on("add", (path) => added.push(path));
+
+  await watch.reset([], ["ignored.txt"]);
+  watch.emit("add", "kept.txt");
+
+  t.assert.deepStrictEqual(added, ["kept.txt"]);
+});

@@ -79,8 +79,8 @@ export class Files {
 	#getWatcherGlobs() {
 		if (!this.#watcherGlobs) {
 			let globs;
-			// Input is a file
-			if (this.inputFile) {
+			// Input is a file or glob
+			if (this.dirs.inputFile || this.dirs.inputGlob) {
 				globs = this.templateGlobs;
 			} else {
 				// input is a directory

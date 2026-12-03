@@ -957,7 +957,12 @@ export default class UserConfig {
 	addWatchTarget(additionalWatchTargets, options = {}) {
 		// Reset the config when the target path changes
 		if (options.resetConfig) {
-			this.watchTargetsConfigReset.add(additionalWatchTargets);
+			let targets = Array.isArray(additionalWatchTargets)
+				? additionalWatchTargets
+				: [additionalWatchTargets];
+			for (let target of targets) {
+				this.watchTargetsConfigReset.add(target);
+			}
 		}
 
 		this.additionalWatchTargets.push(additionalWatchTargets);
