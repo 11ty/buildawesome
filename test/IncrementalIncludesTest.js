@@ -13,7 +13,7 @@ function createProject(name) {
   fs.rmSync(dir, { recursive: true, force: true });
   fs.mkdirSync(path.join(dir, "_includes/nested"), { recursive: true });
 
-  fs.writeFileSync(path.join(dir, "eleventy.config.js"), "export default function($config) {};");
+  fs.writeFileSync(path.join(dir, "buildawesome.config.js"), "export default function($config) {};");
 
   fs.writeFileSync(path.join(dir, "_includes/layout.njk"), "{% rendered %}<main>{{ content | safe }}</main>");
   fs.writeFileSync(path.join(dir, "_includes/header.njk"), "Header {% include 'nested/logo.njk' %}");
@@ -40,7 +40,7 @@ async function getWatchInstance(dir, options = {}) {
   let rendered = new Set();
   let { config, ...eleventyOptions } = options;
   let elev = new Eleventy(dir, `${dir}/_site`, {
-    configPath: `${dir}/eleventy.config.js`,
+    configPath: `${dir}/buildawesome.config.js`,
     ...eleventyOptions,
     config($config) {
       $config.addShortcode("rendered", function () {
@@ -219,6 +219,56 @@ describe("Incremental includes", { concurrency: true }, () => {
     });
 
     t.assert.strictEqual(elev.isIncrementalBuildPossible([`./${assets}/style.css`]), true);
+  });
+
+  test("Passthrough copy via templateFormats is incremental", async (t) => {
+    let dir = createProject("passthrough-template-formats");
+    fs.writeFileSync(path.join(dir, "image.png"), "png");
+
+    let { elev } = await getWatchInstance(dir, {
+      config($config) {
+        $config.addTemplateFormats("png");
+      },
+    });
+
+    t.assert.strictEqual(elev.isIncrementalBuildPossible([`./${dir}/image.png`]), true);
+  });
+
+  test("Config change runs a full build", async (t) => {
+    let dir = createProject("config-reset");
+    let { elev, trigger, read } = await getWatchInstance(dir);
+
+    t.assert.strictEqual(elev.isIncrementalBuildPossible([`./${dir}/buildawesome.config.js`]), false);
+
+    // `extra.txt` isn’t watched until the reset adds its passthrough copy, so only the config change arrives
+    fs.writeFileSync(path.join(dir, "extra.txt"), "Extra");
+    await trigger(
+      "buildawesome.config.js",
+      `export default function($config) { $config.addPassthroughCopy("${dir}/extra.txt"); };`,
+    );
+    t.assert.strictEqual(read("extra.txt"), "Extra");
+  });
+
+  test("Config dependency change runs a full build", async (t) => {
+    let dir = createProject("config-dependency");
+    fs.mkdirSync(path.join(dir, "_config"));
+    fs.writeFileSync(path.join(dir, "_config/passthrough.js"), "export default function($config) {};");
+    fs.writeFileSync(
+      path.join(dir, "buildawesome.config.js"),
+      `import passthrough from "./_config/passthrough.js";\nexport default function($config) { $config.addPlugin(passthrough); };`,
+    );
+    let { elev, trigger, read } = await getWatchInstance(dir);
+
+    // `startWatch` is stubbed, config dependencies are only known after a rebuild
+    await trigger("static.njk");
+    t.assert.strictEqual(elev.isIncrementalBuildPossible([`./${dir}/_config/passthrough.js`]), false);
+
+    fs.writeFileSync(path.join(dir, "extra.txt"), "Extra");
+    await trigger(
+      "_config/passthrough.js",
+      `export default function($config) { $config.addPassthroughCopy("${dir}/extra.txt"); };`,
+    );
+    t.assert.strictEqual(read("extra.txt"), "Extra");
   });
 
   function addDataFiles(dir) {

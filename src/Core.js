@@ -232,7 +232,10 @@ export default class Core extends CoreFs {
 		await this.init({ viaConfigReset: isResetConfig });
 
 		try {
-			let [passthroughCopyResults, templateResults] = await this.write();
+			// A configuration reset can change anything (e.g. new passthrough copy)
+			let [passthroughCopyResults, templateResults] = await this.executeBuild("fs", {
+				forceFullBuild: isResetConfig,
+			});
 
 			if (isResetConfig) {
 				// make sure this happens after write()

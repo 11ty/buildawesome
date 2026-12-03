@@ -810,7 +810,11 @@ Verbose Output: ${this.verboseMode}`;
 			if (uses.hasDependants(path)) {
 				return this.#isTrackedTemplateDependency(path);
 			}
-			return this.directories.isTemplateFile(path) || this.#isPassthroughCopyFile(path);
+			// e.g. `buildawesome.config.js` is in the input directory but isn’t in `templateFormats`
+			return (
+				(this.directories.isTemplateFile(path) && this.extensionMap.matchesTemplateFormats(path)) ||
+				this.#isPassthroughCopyFile(path)
+			);
 		});
 	}
 
@@ -852,7 +856,7 @@ Verbose Output: ${this.verboseMode}`;
 	 * @method
 	 * @returns {Promise<{Array}>} ret - tbd.
 	 */
-	async executeBuild(to = "fs") {
+	async executeBuild(to = "fs", { forceFullBuild = false } = {}) {
 		if (this.#needsInit) {
 			if (!this.#initPromise) {
 				this.#initPromise = this.init();
@@ -873,6 +877,7 @@ Verbose Output: ${this.verboseMode}`;
 		let incrementalFiles = this.watchQueue?.getActiveQueue() || [];
 		let isIncrementalBuild =
 			this.isIncremental &&
+			!forceFullBuild &&
 			incrementalFiles.length > 0 &&
 			this.isIncrementalBuildPossible(incrementalFiles);
 		if (isIncrementalBuild) {

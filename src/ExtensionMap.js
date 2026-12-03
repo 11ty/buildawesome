@@ -85,6 +85,17 @@ export default class ExtensionMap {
 		return false;
 	}
 
+	// Same files as the template search globs (`getGlobs`), including `templateFormats` passthrough copy (e.g. `png`)
+	matchesTemplateFormats(path) {
+		let normalized = (path || "").toLowerCase();
+		for (let extension of this.#getExtensions(this.unfilteredFormatKeys)) {
+			if (normalized.endsWith(`.${extension}`)) {
+				return true;
+			}
+		}
+		return false;
+	}
+
 	// e.g. the `11ty.js` key includes `11ty.mjs`, `server.js`, and `11ty.ts`
 	#getValidTemplateExtensions() {
 		return new Set(this.validTemplateLanguageKeys.flatMap((key) => this.getExtensionsFromKey(key)));
@@ -143,18 +154,18 @@ export default class ExtensionMap {
 	}
 
 	getPassthroughCopyGlobs(inputDir) {
-		return this._getGlobs(this.passthroughCopyKeys, inputDir);
+		return this.#getGlobs(this.passthroughCopyKeys, inputDir);
 	}
 
 	getValidGlobs(inputDir) {
-		return this._getGlobs(this.validTemplateLanguageKeys, inputDir);
+		return this.#getGlobs(this.validTemplateLanguageKeys, inputDir);
 	}
 
 	getGlobs(inputDir) {
-		return this._getGlobs(this.unfilteredFormatKeys, inputDir);
+		return this.#getGlobs(this.unfilteredFormatKeys, inputDir);
 	}
 
-	_getGlobs(formatKeys, inputDir = "") {
+	#getExtensions(formatKeys) {
 		let extensions = new Set();
 
 		for (let key of formatKeys) {
@@ -167,6 +178,11 @@ export default class ExtensionMap {
 			}
 		}
 
+		return extensions;
+	}
+
+	#getGlobs(formatKeys, inputDir = "") {
+		let extensions = this.#getExtensions(formatKeys);
 		let dir = TemplatePath.convertToRecursiveGlobSync(inputDir);
 		if (extensions.size === 1) {
 			return [`${dir}/*.${Array.from(extensions)[0]}`];
