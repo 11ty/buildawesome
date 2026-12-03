@@ -65,6 +65,39 @@ test("Get Options (override in config)", async (t) => {
   });
 });
 
+test("Server module passed directly as a class", async (t) => {
+  class CustomServer {
+    static getServer() {
+      return new CustomServer();
+    }
+  }
+
+  let eleventyConfig = new TemplateConfig();
+  eleventyConfig.userConfig.setServerOptions({ module: CustomServer, port: 8081 });
+  await eleventyConfig.init();
+
+  let es = new Serve();
+  es.eleventyConfig = eleventyConfig;
+  es.logger = new ConsoleLogger();
+  await es.init();
+
+  t.assert.strictEqual(es.options.module, CustomServer);
+  t.assert.strictEqual(await es.getServerModule(es.options.module), CustomServer);
+  t.assert.strictEqual(es.hasOptionsChanged(), false);
+});
+
+test("Server module passed directly without `getServer` falls back to the default server", async (t) => {
+  let es = new Serve();
+  let errors = [];
+  es.logger = { error: (message) => errors.push(message) };
+
+  let module = await es.getServerModule({ serve() {} });
+
+  t.assert.strictEqual(module, await Serve.getDevServer());
+  t.assert.strictEqual(errors.length, 1);
+  t.assert.match(errors[0], /requires a `getServer` static method/);
+});
+
 test("Sanity test that default output is set correctly", async (t) => {
   let es = await getServerInstance();
   es.setOutputDir("_site");

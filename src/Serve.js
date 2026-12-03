@@ -154,6 +154,17 @@ export default class Serve {
 				return Serve.getDevServer();
 			}
 
+			// A server class or object passed directly
+			if (typeof name !== "string") {
+				if (typeof name.getServer !== "function") {
+					throw new Error(
+						`Eleventy server module requires a \`getServer\` static method. Could not find one on module: \`${name.name || typeof name}\``,
+					);
+				}
+
+				return name;
+			}
+
 			// Look for peer dep in local project
 			let projectNodeModulesPath = TemplatePath.absolutePath("./node_modules/");
 			let serverPath = TemplatePath.absolutePath(projectNodeModulesPath, name);
