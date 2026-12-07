@@ -42,8 +42,8 @@ test("#3543 Watcher ignores split into always-ignored and project ignores", asyn
 
   let projectIgnores = files.getGlobWatcherProjectIgnores();
   t.assert.ok(projectIgnores.includes("test/stubs-3543/assets/**"));
-  // `$config.ignores` applies to the watcher like `.eleventyignore`
-  t.assert.ok(projectIgnores.includes("./test/stubs-3543/drafts/**"));
+  // `$config.ignores` is for templates only, `$config.watchIgnores` is for the watcher
+  t.assert.ok(!projectIgnores.includes("./test/stubs-3543/drafts/**"));
 });
 
 test("#3543 `addPassthroughCopy` sources are watched separately", async (t) => {
@@ -65,7 +65,7 @@ test("#3543 Project ignores don’t apply to the passthrough copy watcher", asyn
   ]);
   t.assert.strictEqual(isIgnoredByBuildWatcher("test/stubs-3543/index.md", false), false);
   t.assert.strictEqual(isIgnoredByBuildWatcher("test/stubs-3543/assets/notes.md", false), true);
-  t.assert.strictEqual(isIgnoredByBuildWatcher("test/stubs-3543/drafts/post.md", false), true);
+  t.assert.strictEqual(isIgnoredByBuildWatcher("test/stubs-3543/drafts/post.md", false), false);
 
   let isIgnoredByPassthroughWatcher = getIsIgnored(
     files.getGlobWatcherFilesForCopiedPassthroughCopy(),

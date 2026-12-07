@@ -482,15 +482,10 @@ export class Files {
 
 	/* Ignored by `eleventy --watch` for everything except `addPassthroughCopy` sources */
 	getGlobWatcherProjectIgnores() {
-		let entries = new Set(
-			this.fileIgnores.map((ignore) => TemplatePath.stripLeadingDotSlash(ignore)),
+		// `config.ignores` is for templates only, use `config.watchIgnores` for the watcher (#4468)
+		return Array.from(
+			new Set(this.fileIgnores.map((ignore) => TemplatePath.stripLeadingDotSlash(ignore))),
 		);
-
-		for (let ignore of this.config.ignores) {
-			entries.add(this.normalizeIgnoreEntry(ignore));
-		}
-
-		return Array.from(entries);
 	}
 
 	/* Negated project ignores become one ordered matcher function for chokidar `ignored` */

@@ -358,3 +358,21 @@ test("Negated .eleventyignore patterns re-include files", async (t) => {
   t.assert.strictEqual(isIgnored("test/stubs-4439/site/events/2018/b.md", stats(false)), false);
   t.assert.strictEqual(isIgnored("test/stubs-4439/site/events/2019/c.md", stats(false)), true);
 });
+
+test("#4468 `ignores` apply to templates but not the watcher", async (t) => {
+  let components = "test/stubs/_components/**/*.webc";
+  let $config = await getTemplateConfigInstanceCustomCallback({
+    input: "test/stubs",
+    output: "test/stubs/_site"
+  }, ($config) => {
+    $config.ignores.add(components);
+    $config.addWatchTarget(components);
+  });
+
+  let { eleventyFiles: evf } = getEleventyFilesInstance(["webc"], $config);
+  evf.init();
+
+  t.assert.strictEqual(evf.getIgnoreGlobs().includes("./" + components), true);
+  t.assert.strictEqual(evf.getGlobWatcherProjectIgnores().includes("./" + components), false);
+  t.assert.strictEqual(evf.getGlobWatcherIgnores().includes("./" + components), false);
+});
