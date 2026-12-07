@@ -1,146 +1,146 @@
 # Code Coverage for Build Awesome v4.0.0-alpha.12
 
-| Filename                                                   | % Lines | % Statements | % Functions | % Branches |
-| ---------------------------------------------------------- | ------- | ------------ | ----------- | ---------- |
-| `total`                                                    | 93.6%   | 93.6%        | 92.48%      | 91.65%     |
-| `cli.cjs`                                                  | 79.52%  | 79.52%       | 50%         | 43.75%     |
-| `cmd.cjs`                                                  | 100%    | 100%         | 100%        | 100%       |
-| `src/Core.js`                                              | 93.7%   | 93.7%        | 84%         | 85.96%     |
-| `src/CoreFs.js`                                            | 100%    | 100%         | 100%        | 92.86%     |
-| `src/CoreMinimal.js`                                       | 95.77%  | 95.77%       | 89.29%      | 90.45%     |
-| `src/ExtensionMap.js`                                      | 97.55%  | 97.55%       | 97.3%       | 91.26%     |
-| `src/FileSystemSearch.js`                                  | 96.95%  | 96.95%       | 95%         | 100%       |
-| `src/Files.js`                                             | 97.53%  | 97.53%       | 96.55%      | 93.16%     |
-| `src/GlobalDependencyMap.js`                               | 91.07%  | 91.07%       | 94.92%      | 93.13%     |
-| `src/LayoutCache.js`                                       | 93.2%   | 93.2%        | 100%        | 88.24%     |
-| `src/Serve.js`                                             | 74.27%  | 74.27%       | 84.44%      | 76.62%     |
-| `src/Template.js`                                          | 95.5%   | 95.5%        | 93.81%      | 94.44%     |
-| `src/TemplateBehavior.js`                                  | 95.56%  | 95.56%       | 100%        | 92.31%     |
-| `src/TemplateCollection.js`                                | 98.2%   | 98.2%        | 94.12%      | 96.77%     |
-| `src/TemplateConfig.js`                                    | 93.07%  | 93.07%       | 86.05%      | 97.58%     |
-| `src/TemplateContent.js`                                   | 93.43%  | 93.43%       | 90%         | 90.4%      |
-| `src/TemplateFileSlug.js`                                  | 100%    | 100%         | 100%        | 100%       |
-| `src/TemplateGlob.js`                                      | 100%    | 100%         | 100%        | 100%       |
-| `src/TemplateLayout.js`                                    | 97.96%  | 97.96%       | 95.83%      | 96.23%     |
-| `src/TemplateLayoutPathResolver.js`                        | 88.96%  | 88.96%       | 70.59%      | 91.89%     |
-| `src/TemplateMap.js`                                       | 96.76%  | 96.76%       | 94.74%      | 96.58%     |
-| `src/TemplatePassthrough.js`                               | 95.43%  | 95.43%       | 100%        | 93.55%     |
-| `src/TemplatePassthroughManager.js`                        | 93.95%  | 93.95%       | 98.15%      | 88.18%     |
-| `src/TemplatePermalink.js`                                 | 96.65%  | 96.65%       | 100%        | 92.54%     |
-| `src/TemplatePipeline.js`                                  | 93.5%   | 93.5%        | 100%        | 91.11%     |
-| `src/TemplatePreprocessors.js`                             | 100%    | 100%         | 100%        | 100%       |
-| `src/TemplateRender.js`                                    | 89.74%  | 89.74%       | 97.5%       | 90.72%     |
-| `src/TemplateWriter.js`                                    | 87.52%  | 87.52%       | 87.27%      | 87.83%     |
-| `src/UserConfig.js`                                        | 93.41%  | 93.41%       | 85.51%      | 88.93%     |
-| `src/Watch.js`                                             | 90.91%  | 90.91%       | 86.67%      | 95%        |
-| `src/WatchQueue.js`                                        | 84.35%  | 84.35%       | 85.71%      | 82.76%     |
-| `src/WatchTargets.js`                                      | 95.8%   | 95.8%        | 83.33%      | 94.44%     |
-| `src/defaultConfig.js`                                     | 100%    | 100%         | 100%        | 90.91%     |
-| `src/defaultConfigExtended.js`                             | 95.45%  | 95.45%       | 77.78%      | 80%        |
-| `src/Adapters/getDefaultConfig.js`                         | 100%    | 100%         | 100%        | 100%       |
-| `src/Adapters/Engines/Liquid.js`                           | 100%    | 100%         | 100%        | 100%       |
-| `src/Adapters/Engines/Markdown.js`                         | 100%    | 100%         | 100%        | 100%       |
-| `src/Adapters/Engines/Nunjucks.js`                         | 100%    | 100%         | 100%        | 100%       |
-| `src/Adapters/Packages/chalk.js`                           | 100%    | 100%         | 100%        | 100%       |
-| `src/Adapters/Packages/inspect.js`                         | 100%    | 100%         | 100%        | 100%       |
-| `src/Adapters/Packages/semver.js`                          | 100%    | 100%         | 100%        | 100%       |
-| `src/Adapters/Packages/url.js`                             | 100%    | 100%         | 100%        | 100%       |
-| `src/Benchmark/Benchmark.js`                               | 98.04%  | 98.04%       | 100%        | 92.31%     |
-| `src/Benchmark/BenchmarkGroup.js`                          | 92.75%  | 92.75%       | 83.33%      | 95.65%     |
-| `src/Benchmark/BenchmarkManager.js`                        | 89.02%  | 89.02%       | 77.78%      | 82.35%     |
-| `src/Data/ComputedData.js`                                 | 98.28%  | 98.28%       | 95%         | 97.08%     |
-| `src/Data/ComputedDataTemplateString.js`                   | 94.87%  | 94.87%       | 87.5%       | 87.5%      |
-| `src/Data/ConfigurationGlobalData.js`                      | 95.45%  | 95.45%       | 100%        | 85.71%     |
-| `src/Data/GlobalDataReads.js`                              | 92.54%  | 92.54%       | 100%        | 89.47%     |
-| `src/Data/InternalReads.js`                                | 100%    | 100%         | 100%        | 100%       |
-| `src/Data/ResolveConfigurationData.js`                     | 97.7%   | 97.7%        | 100%        | 96.43%     |
-| `src/Data/Signals.js`                                      | 98.26%  | 98.26%       | 95.24%      | 94.74%     |
-| `src/Data/TemplateData.js`                                 | 94.8%   | 94.8%        | 96.15%      | 91.43%     |
-| `src/Engines/Custom.js`                                    | 90.67%  | 90.67%       | 100%        | 89.02%     |
-| `src/Engines/Html.js`                                      | 100%    | 100%         | 100%        | 100%       |
-| `src/Engines/JavaScript.js`                                | 84.7%   | 84.7%        | 90.91%      | 94.44%     |
-| `src/Engines/Liquid.js`                                    | 89.45%  | 89.45%       | 94.34%      | 87.96%     |
-| `src/Engines/Markdown.js`                                  | 93.55%  | 93.55%       | 85.71%      | 84.62%     |
-| `src/Engines/Nunjucks.js`                                  | 90.39%  | 90.39%       | 87.27%      | 87.18%     |
-| `src/Engines/TemplateEngine.js`                            | 91.85%  | 91.85%       | 85.71%      | 94%        |
-| `src/Engines/TemplateEngineManager.js`                     | 93.58%  | 93.58%       | 95.83%      | 90.79%     |
-| `src/Engines/FrontMatter/JavaScript.js`                    | 100%    | 100%         | 100%        | 100%       |
-| `src/Engines/Util/ContextAugmenter.js`                     | 90.83%  | 90.83%       | 81.82%      | 97.06%     |
-| `src/Errors/BaseError.js`                                  | 100%    | 100%         | 100%        | 100%       |
-| `src/Errors/DuplicatePermalinkOutputError.js`              | 100%    | 100%         | 100%        | 100%       |
-| `src/Errors/ErrorHandler.js`                               | 90.38%  | 90.38%       | 100%        | 75%        |
-| `src/Errors/ErrorUtil.js`                                  | 98.28%  | 98.28%       | 100%        | 97.44%     |
-| `src/Errors/TemplateContentPrematureUseError.js`           | 100%    | 100%         | 100%        | 100%       |
-| `src/Errors/TemplateContentUnrenderedTemplateError.js`     | 100%    | 100%         | 100%        | 100%       |
-| `src/Errors/UsingCircularTemplateContentReferenceError.js` | 100%    | 100%         | 100%        | 100%       |
-| `src/Filters/GetCollectionItem.js`                         | 100%    | 100%         | 100%        | 100%       |
-| `src/Filters/GetCollectionItemIndex.js`                    | 100%    | 100%         | 100%        | 100%       |
-| `src/Filters/GetLocaleCollectionItem.js`                   | 89.47%  | 89.47%       | 100%        | 54.55%     |
-| `src/Filters/GetParentDirectory.js`                        | 100%    | 100%         | 100%        | 100%       |
-| `src/Filters/LocaleCollection.js`                          | 93.75%  | 93.75%       | 100%        | 88.89%     |
-| `src/Filters/Url.js`                                       | 88.57%  | 88.57%       | 100%        | 93.75%     |
-| `src/Plugins/HtmlBasePlugin.js`                            | 85.37%  | 85.37%       | 87.5%       | 86.36%     |
-| `src/Plugins/HtmlRelativeCopyPlugin.js`                    | 93.33%  | 93.33%       | 100%        | 85.71%     |
-| `src/Plugins/I18nPlugin.js`                                | 95.2%   | 95.2%        | 100%        | 88.79%     |
-| `src/Plugins/IdAttributePlugin.js`                         | 97.17%  | 97.17%       | 100%        | 93.33%     |
-| `src/Plugins/InputPathToUrl.js`                            | 90.16%  | 90.16%       | 100%        | 77.42%     |
-| `src/Plugins/Pagination.js`                                | 93.43%  | 93.43%       | 96.15%      | 88.89%     |
-| `src/Plugins/PreserveClosingTagsPlugin.js`                 | 94.12%  | 94.12%       | 100%        | 90%        |
-| `src/Plugins/RenderPlugin.js`                              | 94.18%  | 94.18%       | 95.65%      | 87.5%      |
-| `src/Reporters/NdjsonReporter.js`                          | 95.56%  | 95.56%       | 100%        | 93.94%     |
-| `src/Util/ArrayUtil.js`                                    | 100%    | 100%         | 100%        | 100%       |
-| `src/Util/AsyncEventEmitter.js`                            | 93.01%  | 93.01%       | 87.5%       | 86.36%     |
-| `src/Util/Compatibility.js`                                | 82.76%  | 82.76%       | 87.5%       | 80%        |
-| `src/Util/ConsoleLogger.js`                                | 95.29%  | 95.29%       | 94.74%      | 91.89%     |
-| `src/Util/DateParse.js`                                    | 90.91%  | 90.91%       | 85.71%      | 77.27%     |
-| `src/Util/DebugLogUtil.js`                                 | 100%    | 100%         | 100%        | 100%       |
-| `src/Util/DirContains.js`                                  | 100%    | 100%         | 100%        | 100%       |
-| `src/Util/DisabledCollections.js`                          | 100%    | 100%         | 100%        | 100%       |
-| `src/Util/EnvironmentVars.cjs`                             | 77.78%  | 77.78%       | 100%        | 60%        |
-| `src/Util/EsmResolver.js`                                  | 100%    | 100%         | 100%        | 100%       |
-| `src/Util/EsmResolverPortAdapter.js`                       | 93.1%   | 93.1%        | 100%        | 66.67%     |
-| `src/Util/ExistsCache.js`                                  | 96.7%   | 96.7%        | 94.12%      | 94.92%     |
-| `src/Util/FilePathUtil.js`                                 | 100%    | 100%         | 100%        | 85.71%     |
-| `src/Util/FileSize.js`                                     | 100%    | 100%         | 100%        | 100%       |
-| `src/Util/FileSystemUtilities.js`                          | 87.5%   | 87.5%        | 100%        | 87.5%      |
-| `src/Util/GetJavaScriptData.js`                            | 100%    | 100%         | 100%        | 100%       |
-| `src/Util/Git.js`                                          | 89.74%  | 89.74%       | 100%        | 71.43%     |
-| `src/Util/GlobMatcher.js`                                  | 100%    | 100%         | 100%        | 100%       |
-| `src/Util/GlobRemap.js`                                    | 95.29%  | 95.29%       | 85.71%      | 100%       |
-| `src/Util/HtmlRelativeCopy.js`                             | 90.79%  | 90.79%       | 100%        | 89.19%     |
-| `src/Util/HtmlTransformer.js`                              | 90.76%  | 90.76%       | 90%         | 90.7%      |
-| `src/Util/ImportAsFunction.js`                             | 88.24%  | 88.24%       | 100%        | 50%        |
-| `src/Util/ImportJsonSync.js`                               | 97.06%  | 97.06%       | 100%        | 91.67%     |
-| `src/Util/IsAsyncFunction.js`                              | 100%    | 100%         | 50%         | 100%       |
-| `src/Util/IsBuildAwesome.js`                               | 100%    | 100%         | 100%        | 100%       |
-| `src/Util/JavaScriptDependencies.js`                       | 87.76%  | 87.76%       | 80%         | 80%        |
-| `src/Util/MemoizeFunction.js`                              | 100%    | 100%         | 100%        | 100%       |
-| `src/Util/NewLineAdapter.js`                               | 100%    | 100%         | 100%        | 100%       |
-| `src/Util/OutputHashes.js`                                 | 93.33%  | 93.33%       | 83.33%      | 100%       |
-| `src/Util/PassthroughCopyBehaviorCheck.js`                 | 100%    | 100%         | 100%        | 100%       |
-| `src/Util/PathNormalizer.js`                               | 97.1%   | 97.1%        | 100%        | 95.65%     |
-| `src/Util/PathPrefixer.js`                                 | 100%    | 100%         | 100%        | 100%       |
-| `src/Util/Pluralize.js`                                    | 100%    | 100%         | 100%        | 100%       |
-| `src/Util/ProjectDirectories.js`                           | 96.59%  | 96.59%       | 95.56%      | 100%       |
-| `src/Util/ProjectTemplateFormats.js`                       | 94.41%  | 94.41%       | 91.67%      | 94.87%     |
-| `src/Util/Require.js`                                      | 91.74%  | 91.74%       | 100%        | 92.86%     |
-| `src/Util/RequireUtils.js`                                 | 85.19%  | 85.19%       | 66.67%      | 75%        |
-| `src/Util/ReservedData.js`                                 | 98.33%  | 98.33%       | 100%        | 90.32%     |
-| `src/Util/ResolvePlugin.js`                                | 100%    | 100%         | 100%        | 100%       |
-| `src/Util/RetrieveGlobals.js`                              | 100%    | 100%         | 100%        | 100%       |
-| `src/Util/SemverCoerce.js`                                 | 100%    | 100%         | 100%        | 100%       |
-| `src/Util/SetUtil.js`                                      | 100%    | 100%         | 100%        | 100%       |
-| `src/Util/TemplateDepGraph.js`                             | 96.68%  | 96.68%       | 94.74%      | 95.65%     |
-| `src/Util/TemplateQuery.js`                                | 96.4%   | 96.4%        | 93.75%      | 88.16%     |
-| `src/Util/TransformsUtil.js`                               | 97.18%  | 97.18%       | 100%        | 90.91%     |
-| `src/Util/TypeScriptFeatureTest.cjs`                       | 70%     | 70%          | 100%        | 60%        |
-| `src/Util/UrlUtil.js`                                      | 100%    | 100%         | 100%        | 100%       |
-| `src/Util/importer.js`                                     | 100%    | 100%         | 100%        | 100%       |
-| `src/Util/spawn.js`                                        | 96.77%  | 96.77%       | 100%        | 87.5%      |
-| `src/Util/Objects/DeepFreeze.js`                           | 100%    | 100%         | 100%        | 100%       |
-| `src/Util/Objects/ObjectFilter.js`                         | 100%    | 100%         | 100%        | 80%        |
-| `src/Util/Objects/ProxyWrap.js`                            | 95.71%  | 95.71%       | 100%        | 92.31%     |
-| `src/Util/Objects/Sortable.js`                             | 100%    | 100%         | 100%        | 100%       |
-| `src/Util/Objects/Unique.js`                               | 100%    | 100%         | 100%        | 100%       |
-| `src/Util/PostHtml/Attrs.js`                               | 83.33%  | 83.33%       | 50%         | 90.91%     |
-| `src/Util/TypeScript/TypeScriptSample.cts`                 | 100%    | 100%         | 83.33%      | 100%       |
+| Filename                                                   | % Lines | % Functions | % Branches |
+| ---------------------------------------------------------- | ------- | ----------- | ---------- |
+| `total`                                                    | 93.6%   | 92.48%      | 91.63%     |
+| `cli.cjs`                                                  | 79.52%  | 50%         | 43.75%     |
+| `cmd.cjs`                                                  | 100%    | 100%        | 100%       |
+| `src/Core.js`                                              | 93.7%   | 84%         | 85.96%     |
+| `src/CoreFs.js`                                            | 100%    | 100%        | 92.86%     |
+| `src/CoreMinimal.js`                                       | 95.77%  | 89.29%      | 90.45%     |
+| `src/ExtensionMap.js`                                      | 97.55%  | 97.3%       | 91.26%     |
+| `src/FileSystemSearch.js`                                  | 96.95%  | 95%         | 100%       |
+| `src/Files.js`                                             | 97.53%  | 96.55%      | 93.16%     |
+| `src/GlobalDependencyMap.js`                               | 91.07%  | 94.92%      | 93.13%     |
+| `src/LayoutCache.js`                                       | 93.2%   | 100%        | 88.24%     |
+| `src/Serve.js`                                             | 74.27%  | 84.44%      | 76.62%     |
+| `src/Template.js`                                          | 95.5%   | 93.81%      | 94.44%     |
+| `src/TemplateBehavior.js`                                  | 95.56%  | 100%        | 92.31%     |
+| `src/TemplateCollection.js`                                | 98.2%   | 94.12%      | 96.77%     |
+| `src/TemplateConfig.js`                                    | 93.07%  | 86.05%      | 97.58%     |
+| `src/TemplateContent.js`                                   | 93.43%  | 90%         | 90.4%      |
+| `src/TemplateFileSlug.js`                                  | 100%    | 100%        | 100%       |
+| `src/TemplateGlob.js`                                      | 100%    | 100%        | 100%       |
+| `src/TemplateLayout.js`                                    | 97.96%  | 95.83%      | 96.23%     |
+| `src/TemplateLayoutPathResolver.js`                        | 88.96%  | 70.59%      | 91.89%     |
+| `src/TemplateMap.js`                                       | 96.76%  | 94.74%      | 96.58%     |
+| `src/TemplatePassthrough.js`                               | 95.43%  | 100%        | 93.55%     |
+| `src/TemplatePassthroughManager.js`                        | 93.95%  | 98.15%      | 88.18%     |
+| `src/TemplatePermalink.js`                                 | 96.65%  | 100%        | 92.54%     |
+| `src/TemplatePipeline.js`                                  | 93.5%   | 100%        | 91.11%     |
+| `src/TemplatePreprocessors.js`                             | 100%    | 100%        | 100%       |
+| `src/TemplateRender.js`                                    | 89.74%  | 97.5%       | 90.72%     |
+| `src/TemplateWriter.js`                                    | 87.52%  | 87.27%      | 87.83%     |
+| `src/UserConfig.js`                                        | 93.41%  | 85.51%      | 88.59%     |
+| `src/Watch.js`                                             | 90.91%  | 86.67%      | 95%        |
+| `src/WatchQueue.js`                                        | 84.35%  | 85.71%      | 82.76%     |
+| `src/WatchTargets.js`                                      | 95.8%   | 83.33%      | 94.44%     |
+| `src/defaultConfig.js`                                     | 100%    | 100%        | 90.91%     |
+| `src/defaultConfigExtended.js`                             | 95.45%  | 77.78%      | 80%        |
+| `src/Adapters/getDefaultConfig.js`                         | 100%    | 100%        | 100%       |
+| `src/Adapters/Engines/Liquid.js`                           | 100%    | 100%        | 100%       |
+| `src/Adapters/Engines/Markdown.js`                         | 100%    | 100%        | 100%       |
+| `src/Adapters/Engines/Nunjucks.js`                         | 100%    | 100%        | 100%       |
+| `src/Adapters/Packages/chalk.js`                           | 100%    | 100%        | 100%       |
+| `src/Adapters/Packages/inspect.js`                         | 100%    | 100%        | 100%       |
+| `src/Adapters/Packages/semver.js`                          | 100%    | 100%        | 100%       |
+| `src/Adapters/Packages/url.js`                             | 100%    | 100%        | 100%       |
+| `src/Benchmark/Benchmark.js`                               | 98.04%  | 100%        | 92.31%     |
+| `src/Benchmark/BenchmarkGroup.js`                          | 92.75%  | 83.33%      | 95.65%     |
+| `src/Benchmark/BenchmarkManager.js`                        | 89.02%  | 77.78%      | 82.35%     |
+| `src/Data/ComputedData.js`                                 | 98.28%  | 95%         | 97.08%     |
+| `src/Data/ComputedDataTemplateString.js`                   | 94.87%  | 87.5%       | 87.5%      |
+| `src/Data/ConfigurationGlobalData.js`                      | 95.45%  | 100%        | 85.71%     |
+| `src/Data/GlobalDataReads.js`                              | 92.54%  | 100%        | 89.47%     |
+| `src/Data/InternalReads.js`                                | 100%    | 100%        | 100%       |
+| `src/Data/ResolveConfigurationData.js`                     | 97.7%   | 100%        | 96.43%     |
+| `src/Data/Signals.js`                                      | 98.26%  | 95.24%      | 94.74%     |
+| `src/Data/TemplateData.js`                                 | 94.8%   | 96.15%      | 91.43%     |
+| `src/Engines/Custom.js`                                    | 90.67%  | 100%        | 89.02%     |
+| `src/Engines/Html.js`                                      | 100%    | 100%        | 100%       |
+| `src/Engines/JavaScript.js`                                | 84.7%   | 90.91%      | 94.44%     |
+| `src/Engines/Liquid.js`                                    | 89.45%  | 94.34%      | 87.96%     |
+| `src/Engines/Markdown.js`                                  | 93.55%  | 85.71%      | 84.62%     |
+| `src/Engines/Nunjucks.js`                                  | 90.39%  | 87.27%      | 87.18%     |
+| `src/Engines/TemplateEngine.js`                            | 91.85%  | 85.71%      | 94%        |
+| `src/Engines/TemplateEngineManager.js`                     | 93.58%  | 95.83%      | 90.79%     |
+| `src/Engines/FrontMatter/JavaScript.js`                    | 100%    | 100%        | 100%       |
+| `src/Engines/Util/ContextAugmenter.js`                     | 90.83%  | 81.82%      | 97.06%     |
+| `src/Errors/BaseError.js`                                  | 100%    | 100%        | 100%       |
+| `src/Errors/DuplicatePermalinkOutputError.js`              | 100%    | 100%        | 100%       |
+| `src/Errors/ErrorHandler.js`                               | 90.38%  | 100%        | 75%        |
+| `src/Errors/ErrorUtil.js`                                  | 98.28%  | 100%        | 97.44%     |
+| `src/Errors/TemplateContentPrematureUseError.js`           | 100%    | 100%        | 100%       |
+| `src/Errors/TemplateContentUnrenderedTemplateError.js`     | 100%    | 100%        | 100%       |
+| `src/Errors/UsingCircularTemplateContentReferenceError.js` | 100%    | 100%        | 100%       |
+| `src/Filters/GetCollectionItem.js`                         | 100%    | 100%        | 100%       |
+| `src/Filters/GetCollectionItemIndex.js`                    | 100%    | 100%        | 100%       |
+| `src/Filters/GetLocaleCollectionItem.js`                   | 89.47%  | 100%        | 54.55%     |
+| `src/Filters/GetParentDirectory.js`                        | 100%    | 100%        | 100%       |
+| `src/Filters/LocaleCollection.js`                          | 93.75%  | 100%        | 88.89%     |
+| `src/Filters/Url.js`                                       | 88.57%  | 100%        | 93.75%     |
+| `src/Plugins/HtmlBasePlugin.js`                            | 85.37%  | 87.5%       | 86.36%     |
+| `src/Plugins/HtmlRelativeCopyPlugin.js`                    | 93.33%  | 100%        | 85.71%     |
+| `src/Plugins/I18nPlugin.js`                                | 95.2%   | 100%        | 88.79%     |
+| `src/Plugins/IdAttributePlugin.js`                         | 97.17%  | 100%        | 93.33%     |
+| `src/Plugins/InputPathToUrl.js`                            | 90.16%  | 100%        | 77.42%     |
+| `src/Plugins/Pagination.js`                                | 93.43%  | 96.15%      | 88.89%     |
+| `src/Plugins/PreserveClosingTagsPlugin.js`                 | 94.12%  | 100%        | 90%        |
+| `src/Plugins/RenderPlugin.js`                              | 94.18%  | 95.65%      | 87.5%      |
+| `src/Reporters/NdjsonReporter.js`                          | 95.56%  | 100%        | 93.94%     |
+| `src/Util/ArrayUtil.js`                                    | 100%    | 100%        | 100%       |
+| `src/Util/AsyncEventEmitter.js`                            | 93.01%  | 87.5%       | 86.36%     |
+| `src/Util/Compatibility.js`                                | 82.76%  | 87.5%       | 80%        |
+| `src/Util/ConsoleLogger.js`                                | 95.29%  | 94.74%      | 91.89%     |
+| `src/Util/DateParse.js`                                    | 90.91%  | 85.71%      | 77.27%     |
+| `src/Util/DebugLogUtil.js`                                 | 100%    | 100%        | 100%       |
+| `src/Util/DirContains.js`                                  | 100%    | 100%        | 100%       |
+| `src/Util/DisabledCollections.js`                          | 100%    | 100%        | 100%       |
+| `src/Util/EnvironmentVars.cjs`                             | 77.78%  | 100%        | 60%        |
+| `src/Util/EsmResolver.js`                                  | 100%    | 100%        | 100%       |
+| `src/Util/EsmResolverPortAdapter.js`                       | 93.1%   | 100%        | 66.67%     |
+| `src/Util/ExistsCache.js`                                  | 96.7%   | 94.12%      | 94.92%     |
+| `src/Util/FilePathUtil.js`                                 | 100%    | 100%        | 85.71%     |
+| `src/Util/FileSize.js`                                     | 100%    | 100%        | 100%       |
+| `src/Util/FileSystemUtilities.js`                          | 87.5%   | 100%        | 87.5%      |
+| `src/Util/GetJavaScriptData.js`                            | 100%    | 100%        | 100%       |
+| `src/Util/Git.js`                                          | 89.74%  | 100%        | 71.43%     |
+| `src/Util/GlobMatcher.js`                                  | 100%    | 100%        | 100%       |
+| `src/Util/GlobRemap.js`                                    | 95.29%  | 85.71%      | 100%       |
+| `src/Util/HtmlRelativeCopy.js`                             | 90.79%  | 100%        | 89.19%     |
+| `src/Util/HtmlTransformer.js`                              | 90.76%  | 90%         | 90.7%      |
+| `src/Util/ImportAsFunction.js`                             | 88.24%  | 100%        | 50%        |
+| `src/Util/ImportJsonSync.js`                               | 97.06%  | 100%        | 91.67%     |
+| `src/Util/IsAsyncFunction.js`                              | 100%    | 50%         | 100%       |
+| `src/Util/IsBuildAwesome.js`                               | 100%    | 100%        | 100%       |
+| `src/Util/JavaScriptDependencies.js`                       | 87.76%  | 80%         | 80%        |
+| `src/Util/MemoizeFunction.js`                              | 100%    | 100%        | 100%       |
+| `src/Util/NewLineAdapter.js`                               | 100%    | 100%        | 100%       |
+| `src/Util/OutputHashes.js`                                 | 93.33%  | 83.33%      | 100%       |
+| `src/Util/PassthroughCopyBehaviorCheck.js`                 | 100%    | 100%        | 100%       |
+| `src/Util/PathNormalizer.js`                               | 97.1%   | 100%        | 95.65%     |
+| `src/Util/PathPrefixer.js`                                 | 100%    | 100%        | 100%       |
+| `src/Util/Pluralize.js`                                    | 100%    | 100%        | 100%       |
+| `src/Util/ProjectDirectories.js`                           | 96.59%  | 95.56%      | 100%       |
+| `src/Util/ProjectTemplateFormats.js`                       | 94.41%  | 91.67%      | 94.87%     |
+| `src/Util/Require.js`                                      | 91.74%  | 100%        | 92.86%     |
+| `src/Util/RequireUtils.js`                                 | 85.19%  | 66.67%      | 75%        |
+| `src/Util/ReservedData.js`                                 | 98.33%  | 100%        | 90.32%     |
+| `src/Util/ResolvePlugin.js`                                | 100%    | 100%        | 100%       |
+| `src/Util/RetrieveGlobals.js`                              | 100%    | 100%        | 100%       |
+| `src/Util/SemverCoerce.js`                                 | 100%    | 100%        | 100%       |
+| `src/Util/SetUtil.js`                                      | 100%    | 100%        | 100%       |
+| `src/Util/TemplateDepGraph.js`                             | 96.68%  | 94.74%      | 95.65%     |
+| `src/Util/TemplateQuery.js`                                | 96.4%   | 93.75%      | 88.16%     |
+| `src/Util/TransformsUtil.js`                               | 97.18%  | 100%        | 90.91%     |
+| `src/Util/TypeScriptFeatureTest.cjs`                       | 70%     | 100%        | 60%        |
+| `src/Util/UrlUtil.js`                                      | 100%    | 100%        | 100%       |
+| `src/Util/importer.js`                                     | 100%    | 100%        | 100%       |
+| `src/Util/spawn.js`                                        | 96.77%  | 100%        | 87.5%      |
+| `src/Util/Objects/DeepFreeze.js`                           | 100%    | 100%        | 100%       |
+| `src/Util/Objects/ObjectFilter.js`                         | 100%    | 100%        | 80%        |
+| `src/Util/Objects/ProxyWrap.js`                            | 95.71%  | 100%        | 92.31%     |
+| `src/Util/Objects/Sortable.js`                             | 100%    | 100%        | 100%       |
+| `src/Util/Objects/Unique.js`                               | 100%    | 100%        | 100%       |
+| `src/Util/PostHtml/Attrs.js`                               | 83.33%  | 50%         | 90.91%     |
+| `src/Util/TypeScript/TypeScriptSample.cts`                 | 100%    | 83.33%      | 100%       |

@@ -42,16 +42,15 @@ files.sort(
 );
 
 let rows = [total, ...files].map(({ file, LF, LH, FNF, FNH, BRF, BRH }) => {
-	// Temporary: statements mirror lines (V8 has no statement data), kept for diff parity with c8 reports.
 	let name = path.isAbsolute(file) ? path.relative(root, file) : file;
-	return `| \`${name}\` | ${pct(LH, LF)}% | ${pct(LH, LF)}% | ${pct(FNH, FNF)}% | ${pct(BRH, BRF)}% |`;
+	return `| \`${name}\` | ${pct(LH, LF)}% | ${pct(FNH, FNF)}% | ${pct(BRH, BRF)}% |`;
 });
 
 const outputPath = path.join(root, "docs/coverage.md");
 const markdown = `# Code Coverage for Build Awesome v${pkg.version}
 
-| Filename | % Lines | % Statements | % Functions | % Branches |
-| --- | --- | --- | --- | --- |
+| Filename | % Lines | % Functions | % Branches |
+| --- | --- | --- | --- |
 ${rows.join("\n")}
 `;
 
