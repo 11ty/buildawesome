@@ -73,7 +73,7 @@
 		"format": "prettier . --write",
 		"check": "eslint src",
 		"typescript": "tsc && node scripts/prune-types.js",
-		"coverage": "npx c8 -o docs/coverage npm run test:core && npx c8 report -o docs/coverage --reporter=json-summary && node scripts/coverage-report.js",
+		"coverage": "node --test --test-timeout=20000 --experimental-test-coverage --test-coverage-include=src/** --test-coverage-include=cmd.cjs --test-coverage-include=cli.cjs --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=docs/coverage/lcov.info 'test/[!_]*.js' 'test/_issues/**/*test.js' && node scripts/coverage-report.js",
 		"nano-staged": "nano-staged",
 		"prepare": "simple-git-hooks"
 	},
@@ -105,7 +105,6 @@
 		"@types/node": "^26.6.11",
 		"@vue/server-renderer": "^3.5.47",
 		"@zachleat/noop": "^1.0.7",
-		"c8": "^12.0.0",
 		"cross-env": "^10.1.0",
 		"eslint": "^10.16.0",
 		"eslint-config-prettier": "^10.1.9",
