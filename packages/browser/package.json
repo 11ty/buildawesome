@@ -42,12 +42,12 @@
     "@vitest/browser-playwright": "^5.1.2",
     "assert": "^2.1.0",
     "buffer": "^6.0.3",
-    "esbuild": "^0.28.0",
+    "esbuild": "^0.28.2",
     "events": "^3.3.0",
-    "memfs": "^4.57.6",
+    "memfs": "^4.80.1",
     "path": "^0.12.7",
-    "playwright": "^1.65.1",
+    "playwright": "^1.65.2",
     "process": "^0.11.10",
-    "vitest": "^5.1.0"
+    "vitest": "^5.1.2"
   }
 }
