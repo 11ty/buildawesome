@@ -1,4 +1,4 @@
-const pretty = require("pretty");
+const { format } = require("prettier");
 
 module.exports = function (config) {
   /* {
@@ -20,9 +20,9 @@ module.exports = function (config) {
       package: "pkg2",
     },
     transforms: {
-      prettyHtml: function (str, outputPath) {
+      prettyHtml: async function (str, outputPath) {
         if (outputPath.split(".").pop() === "html") {
-          return pretty(str, { ocd: true });
+          return (await format(str, { parser: "html" })).trim();
         } else {
           return str;
         }

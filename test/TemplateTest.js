@@ -1,6 +1,6 @@
 import test from "node:test";
 import fs from "fs";
-import pretty from "pretty";
+import { format } from "prettier";
 import TOML from "@iarna/toml";
 import * as yaml from "js-yaml";
 
@@ -23,8 +23,8 @@ async function getRenderedData(tmpl, pageNumber = 0) {
   return templates[pageNumber].data;
 }
 
-function cleanHtml(str) {
-  return pretty(str, { ocd: true });
+async function cleanHtml(str) {
+  return (await format(str, { parser: "html" })).trim();
 }
 
 // Template keys are relative to the input directory.
@@ -336,7 +336,7 @@ permalink: /rename-font/
   t.assert.strictEqual(data[tmpl.config.keys.layout], "defaultLayout");
 
   t.assert.strictEqual(
-    normalizeNewLines(cleanHtml(await renderLayout(tmpl, data))),
+    normalizeNewLines(await cleanHtml(await renderLayout(tmpl, data))),
     `<div id="layout">
   <p>Hello.</p>
 </div>`
@@ -363,7 +363,7 @@ test("One Layout (using content)", async (t) => {
   t.assert.strictEqual(data[tmpl.config.keys.layout], "defaultLayoutLayoutContent");
 
   t.assert.strictEqual(
-    normalizeNewLines(cleanHtml(await renderLayout(tmpl, data))),
+    normalizeNewLines(await cleanHtml(await renderLayout(tmpl, data))),
     `<div id="layout">
   <p>Hello.</p>
 </div>`
@@ -389,7 +389,7 @@ test("One Layout (layouts disabled)", async (t) => {
   let data = await tmpl.getData();
   t.assert.strictEqual(data[tmpl.config.keys.layout], "defaultLayoutLayoutContent");
 
-  t.assert.strictEqual(cleanHtml(await tmpl.renderPageEntryWithoutLayout({
+  t.assert.strictEqual(await cleanHtml(await tmpl.renderPageEntryWithoutLayout({
     rawInput: await tmpl.getPreRender(),
     data: data
   })), "<p>Hello.</p>");
@@ -429,7 +429,7 @@ keylayout: valuelayout
   t.assert.strictEqual(data[tmpl.config.keys.layout], "layoutLiquid.liquid");
 
   t.assert.strictEqual(
-    normalizeNewLines(cleanHtml(await renderLayout(tmpl, data))),
+    normalizeNewLines(await cleanHtml(await renderLayout(tmpl, data))),
     `<div id="layout">
   <p>Hello.</p>
 </div>`
@@ -486,7 +486,7 @@ daysPosted: 154
   t.assert.strictEqual(data.key1, "value1");
 
   t.assert.strictEqual(
-    normalizeNewLines(cleanHtml(await renderLayout(tmpl, data))),
+    normalizeNewLines(await cleanHtml(await renderLayout(tmpl, data))),
     `<div id="layout-b">
   <div id="layout-a">
     <p>value2-a</p>

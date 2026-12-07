@@ -22,7 +22,7 @@ test("Template Config local config overrides base config", async (t) => {
   t.assert.strictEqual(Object.keys(cfg.transforms).length, 4);
 
   t.assert.strictEqual(
-    cfg.transforms.prettyHtml(`<html><body><div></div></body></html>`, "test.html"),
+    await cfg.transforms.prettyHtml(`<html><body><div></div></body></html>`, "test.html"),
     `<html>
   <body>
     <div></div>
