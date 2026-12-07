@@ -27,7 +27,7 @@
   },
   "scripts": {
     "build": "node generate-bundle.js",
-    "test": "npm run build && npx vitest",
+    "test": "node --test package-bundler/test/test.js && npm run build && npx vitest",
     "prepare": "npm run build"
   },
   "author": "Zach Leatherman <zachleatherman@gmail.com> (https://zachleat.com/)",
@@ -38,10 +38,16 @@
   "bugs": "https://github.com/11ty/buildawesome/issues",
   "homepage": "https://www.11ty.dev/",
   "devDependencies": {
-    "@11ty/package-bundler": "^0.5.6",
     "@vitest/browser": "^5.1.2",
     "@vitest/browser-playwright": "^5.1.2",
+    "assert": "^2.1.0",
+    "buffer": "^6.0.3",
+    "esbuild": "^0.28.0",
+    "events": "^3.3.0",
+    "memfs": "^4.57.6",
+    "path": "^0.12.7",
     "playwright": "^1.65.1",
+    "process": "^0.11.10",
     "vitest": "^5.1.0"
   }
 }

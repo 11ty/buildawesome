@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import chalk from "kleur";
-import { default as bundleClient } from "@11ty/package-bundler";
+import bundleClient from "./package-bundler/package-bundler.js";
 
 import pkg from "../../package.json" with { type: "json" };
 import { readableFileSize } from "../../src/Util/FileSize.js";
