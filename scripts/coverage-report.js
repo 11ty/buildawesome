@@ -6,28 +6,51 @@ const root = path.join(import.meta.dirname, "..");
 const pkg = JSON.parse(readFileSync(path.join(root, "package.json"), "utf8"));
 const lcov = readFileSync(path.join(root, "docs/coverage/lcov.info"), "utf8");
 
-const KEYS = ["LF", "LH", "FNF", "FNH", "BRF", "BRH"];
+// lcov summary fields: [found, hit] for each metric.
+const METRICS = {
+	lines: ["LF", "LH"],
+	functions: ["FNF", "FNH"],
+	branches: ["BRF", "BRH"],
+};
 
-let files = [];
-let current;
-for (let line of lcov.split("\n")) {
-	let [key, value] = line.split(/:(.*)/);
-	if (key === "SF") {
-		current = { file: value, LF: 0, LH: 0, FNF: 0, FNH: 0, BRF: 0, BRH: 0 };
-		files.push(current);
-	} else if (current && KEYS.includes(key)) {
-		current[key] = Number(value);
-	}
+function emptyCounts() {
+	return Object.fromEntries(Object.keys(METRICS).map((metric) => [metric, { found: 0, hit: 0 }]));
 }
 
-let total = { file: "total", LF: 0, LH: 0, FNF: 0, FNH: 0, BRF: 0, BRH: 0 };
+function parseRecord(record) {
+	let fields = new Map(
+		record
+			.split("\n")
+			.filter((line) => line.includes(":"))
+			.map((line) => {
+				let index = line.indexOf(":");
+				return [line.slice(0, index), line.slice(index + 1)];
+			}),
+	);
+
+	let counts = emptyCounts();
+	for (let [metric, [found, hit]] of Object.entries(METRICS)) {
+		counts[metric].found = Number(fields.get(found) ?? 0);
+		counts[metric].hit = Number(fields.get(hit) ?? 0);
+	}
+
+	return { file: fields.get("SF"), ...counts };
+}
+
+let files = lcov
+	.split("end_of_record")
+	.filter((record) => record.includes("SF:"))
+	.map(parseRecord);
+
+let total = { file: "total", ...emptyCounts() };
 for (let entry of files) {
-	for (let key of KEYS) {
-		total[key] += entry[key];
+	for (let metric of Object.keys(METRICS)) {
+		total[metric].found += entry[metric].found;
+		total[metric].hit += entry[metric].hit;
 	}
 }
 
-function pct(hit, found) {
+function pct({ found, hit }) {
 	return found === 0 ? 100 : Math.round((hit / found) * 10000) / 100;
 }
 
@@ -41,9 +64,9 @@ files.sort(
 		compare(path.basename(a.file), path.basename(b.file)),
 );
 
-let rows = [total, ...files].map(({ file, LF, LH, FNF, FNH, BRF, BRH }) => {
+let rows = [total, ...files].map(({ file, lines, functions, branches }) => {
 	let name = path.isAbsolute(file) ? path.relative(root, file) : file;
-	return `| \`${name}\` | ${pct(LH, LF)}% | ${pct(FNH, FNF)}% | ${pct(BRH, BRF)}% |`;
+	return `| \`${name}\` | ${pct(lines)}% | ${pct(functions)}% | ${pct(branches)}% |`;
 });
 
 const outputPath = path.join(root, "docs/coverage.md");
