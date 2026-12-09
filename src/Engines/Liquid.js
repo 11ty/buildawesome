@@ -12,7 +12,7 @@ export default class Liquid extends TemplateEngine {
 	constructor(name, eleventyConfig) {
 		super(name, eleventyConfig);
 
-		this.liquidOptions = this.config.liquidOptions || {};
+		this.liquidOptions = this.config.liquid.options || {};
 
 		this.setLibrary(this.config.libraryOverrides.liquid);
 	}
@@ -27,12 +27,12 @@ export default class Liquid extends TemplateEngine {
 		this.setEngineLib(this.liquidLib, Boolean(this.config.libraryOverrides.liquid));
 		this.#trackPartialFiles();
 
-		this.addFilters(this.config.liquidFilters);
+		this.addFilters(this.config.liquid.filters);
 
 		// TODO these all go to the same place (addTag), add warnings for overwrites
-		this.addCustomTags(this.config.liquidTags);
-		this.addAllShortcodes(this.config.liquidShortcodes);
-		this.addAllPairedShortcodes(this.config.liquidPairedShortcodes);
+		this.addCustomTags(this.config.liquid.tags);
+		this.addAllShortcodes(this.config.liquid.shortcodes);
+		this.addAllPairedShortcodes(this.config.liquid.pairedShortcodes);
 	}
 
 	getLiquidOptions() {
@@ -255,7 +255,7 @@ export default class Liquid extends TemplateEngine {
 			return {
 				parse(tagToken) {
 					this.name = tagToken.name;
-					if (_t.config.liquidParameterParsing === "builtin") {
+					if (_t.config.liquid.parameterParsing === "builtin") {
 						this.orderedArgs = Liquid.parseArgumentsBuiltin(tagToken.args);
 					} else {
 						this.legacyArgs = tagToken.args;
@@ -290,7 +290,7 @@ export default class Liquid extends TemplateEngine {
 				parse(tagToken, remainTokens) {
 					this.name = tagToken.name;
 
-					if (_t.config.liquidParameterParsing === "builtin") {
+					if (_t.config.liquid.parameterParsing === "builtin") {
 						this.orderedArgs = Liquid.parseArgumentsBuiltin(tagToken.args);
 					} else {
 						this.legacyArgs = tagToken.args;

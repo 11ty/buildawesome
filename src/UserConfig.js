@@ -1538,32 +1538,10 @@ export default class UserConfig {
 			passthroughCopies: this.passthroughCopies,
 			passthroughCopyOptions: this.passthroughCopyOptions,
 
-			// Liquid
-			liquidOptions: this.liquid.options,
-			liquidTags: this.liquid.tags,
-			liquidFilters: this.liquid.filters,
-			liquidShortcodes: this.liquid.shortcodes,
-			liquidPairedShortcodes: this.liquid.pairedShortcodes,
-			liquidParameterParsing: this.liquid.parameterParsing,
-
-			// Nunjucks
-			nunjucksEnvironmentOptions: this.nunjucks.environmentOptions,
-			nunjucksLoaders: this.nunjucks.loaders,
-			nunjucksPrecompiledTemplates: this.nunjucks.precompiledTemplates,
-			nunjucksFilters: this.nunjucks.filters,
-			nunjucksAsyncFilters: this.nunjucks.asyncFilters,
-			nunjucksTags: this.nunjucks.tags,
-			nunjucksGlobals: this.nunjucks.globals,
-			nunjucksAsyncShortcodes: this.nunjucks.asyncShortcodes,
-			nunjucksShortcodes: this.nunjucks.shortcodes,
-			nunjucksAsyncPairedShortcodes: this.nunjucks.asyncPairedShortcodes,
-			nunjucksPairedShortcodes: this.nunjucks.pairedShortcodes,
-
-			// 11ty.js
-			javascriptFunctions: this.javascript.functions, // filters and shortcodes, combined
-			javascriptShortcodes: this.javascript.shortcodes,
-			javascriptPairedShortcodes: this.javascript.pairedShortcodes,
-			javascriptFilters: this.javascript.filters,
+			// Flat aliases like `liquidFilters` are added in TemplateConfig
+			liquid: this.liquid,
+			nunjucks: this.nunjucks,
+			javascript: this.javascript,
 
 			// Markdown
 			markdownHighlighter: this.markdownHighlighter,

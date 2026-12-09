@@ -634,7 +634,7 @@ class TemplateContent {
 
 	// used by computed data or for permalink functions
 	async _renderFunction(fn, ...args) {
-		let mixins = Object.assign({}, this.config.javascriptFunctions);
+		let mixins = Object.assign({}, this.config.javascript.functions);
 		let result = await fn.call(mixins, ...args);
 
 		// normalize Buffer away if returned from permalink

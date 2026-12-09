@@ -195,7 +195,7 @@ export default class CustomEngine extends TemplateEngine {
 		let mixins;
 		if (this.config) {
 			// Object.assign usage: see TemplateRenderCustomTest.js: `JavaScript functions should not be mutable but not *that* mutable`
-			mixins = Object.assign({}, this.config.javascriptFunctions);
+			mixins = Object.assign({}, this.config.javascript.functions);
 		}
 
 		let promises = [];

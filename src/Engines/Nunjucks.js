@@ -20,9 +20,9 @@ export default class Nunjucks extends TemplateEngine {
 	constructor(name, eleventyConfig) {
 		super(name, eleventyConfig);
 
-		this.nunjucksEnvironmentOptions = this.config.nunjucksEnvironmentOptions || { dev: true };
+		this.nunjucksEnvironmentOptions = this.config.nunjucks.environmentOptions || { dev: true };
 
-		this.nunjucksPrecompiledTemplates = this.config.nunjucksPrecompiledTemplates || {};
+		this.nunjucksPrecompiledTemplates = this.config.nunjucks.precompiledTemplates || {};
 		this._usingPrecompiled = Object.keys(this.nunjucksPrecompiledTemplates).length > 0;
 
 		this.setLibrary(this.config.libraryOverrides.njk);
@@ -85,7 +85,7 @@ export default class Nunjucks extends TemplateEngine {
 			loaders.push(new FileSystemLoader(this.#getFileSystemDirs()));
 
 			// These need to come after FileSystemLoader
-			for (let loaderOptions of this.config.nunjucksLoaders) {
+			for (let loaderOptions of this.config.nunjucks.loaders) {
 				let loader = NunjucksLib.Loader.extend(loaderOptions);
 				loaders.push(new loader());
 			}
@@ -165,8 +165,8 @@ export default class Nunjucks extends TemplateEngine {
 
 		this.setEngineLib(this.njkEnv, Boolean(this.config.libraryOverrides.njk));
 
-		this.addFilters(this.config.nunjucksFilters);
-		this.addFilters(this.config.nunjucksAsyncFilters, true);
+		this.addFilters(this.config.nunjucks.filters);
+		this.addFilters(this.config.nunjucks.asyncFilters, true);
 
 		// Changed from sync to async function in v4.0.0-alpha.9 (notably previous versions of synchronous paired shortcodes used CallExtensionAsync)
 		// Deprecated in v4.0.0-alpha.9. Use `{% set %}` which is now async-friendly
@@ -179,12 +179,12 @@ export default class Nunjucks extends TemplateEngine {
 			true,
 		);
 
-		this.addCustomTags(this.config.nunjucksTags);
-		this.addAllShortcodes(this.config.nunjucksShortcodes);
-		this.addAllShortcodes(this.config.nunjucksAsyncShortcodes, true);
-		this.addAllPairedShortcodes(this.config.nunjucksPairedShortcodes);
-		this.addAllPairedShortcodes(this.config.nunjucksAsyncPairedShortcodes, true);
-		this.addGlobals(this.config.nunjucksGlobals);
+		this.addCustomTags(this.config.nunjucks.tags);
+		this.addAllShortcodes(this.config.nunjucks.shortcodes);
+		this.addAllShortcodes(this.config.nunjucks.asyncShortcodes, true);
+		this.addAllPairedShortcodes(this.config.nunjucks.pairedShortcodes);
+		this.addAllPairedShortcodes(this.config.nunjucks.asyncPairedShortcodes, true);
+		this.addGlobals(this.config.nunjucks.globals);
 	}
 
 	addFilters(filters, isAsync) {
@@ -443,23 +443,23 @@ export default class Nunjucks extends TemplateEngine {
 
 		// add extensions so the parser knows about our custom tags/blocks
 		let ext = [];
-		for (let name in this.config.nunjucksTags) {
+		for (let name in this.config.nunjucks.tags) {
 			let fn = this._getShortcodeFn(name, () => {});
 			ext.push(new fn());
 		}
-		for (let name in this.config.nunjucksShortcodes) {
+		for (let name in this.config.nunjucks.shortcodes) {
 			let fn = this._getShortcodeFn(name, () => {});
 			ext.push(new fn());
 		}
-		for (let name in this.config.nunjucksAsyncShortcodes) {
+		for (let name in this.config.nunjucks.asyncShortcodes) {
 			let fn = this._getShortcodeFn(name, () => {}, true);
 			ext.push(new fn());
 		}
-		for (let name in this.config.nunjucksPairedShortcodes) {
+		for (let name in this.config.nunjucks.pairedShortcodes) {
 			let fn = this._getPairedShortcodeFn(name, () => {});
 			ext.push(new fn());
 		}
-		for (let name in this.config.nunjucksAsyncPairedShortcodes) {
+		for (let name in this.config.nunjucks.asyncPairedShortcodes) {
 			let fn = this._getPairedShortcodeFn(name, () => {}, true);
 			ext.push(new fn());
 		}

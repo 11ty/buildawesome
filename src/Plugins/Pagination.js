@@ -156,7 +156,7 @@ class Pagination {
 			// we don’t need to make a copy of this because we .slice() above to create a new copy
 			let fns = {};
 			if (this.config) {
-				fns = this.config.javascriptFunctions;
+				fns = this.config.javascript?.functions;
 			}
 			result = this.data.pagination.before.call(fns, result, this.data);
 		}

@@ -169,7 +169,7 @@ export default class JavaScript extends TemplateEngine {
 
 	getJavaScriptFunctions(inst) {
 		let fns = {};
-		let configFns = this.config.javascriptFunctions;
+		let configFns = this.config.javascript.functions;
 
 		for (let key in configFns) {
 			// `render` and `data` are reserved for the template’s own API, issue #2454

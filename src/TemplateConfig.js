@@ -16,6 +16,56 @@ import { expandEligibleJavaScriptFilePaths } from "./Util/FilePathUtil.js";
 
 const debug = createDebug("TemplateConfig");
 
+// Flat merged config keys kept as aliases of the nested `liquid`, `nunjucks` and `javascript` objects
+const FLAT_ENGINE_ALIASES = {
+	liquidOptions: ["liquid", "options"],
+	liquidTags: ["liquid", "tags"],
+	liquidFilters: ["liquid", "filters"],
+	liquidShortcodes: ["liquid", "shortcodes"],
+	liquidPairedShortcodes: ["liquid", "pairedShortcodes"],
+	liquidParameterParsing: ["liquid", "parameterParsing"],
+	nunjucksEnvironmentOptions: ["nunjucks", "environmentOptions"],
+	nunjucksLoaders: ["nunjucks", "loaders"],
+	nunjucksPrecompiledTemplates: ["nunjucks", "precompiledTemplates"],
+	nunjucksFilters: ["nunjucks", "filters"],
+	nunjucksAsyncFilters: ["nunjucks", "asyncFilters"],
+	nunjucksTags: ["nunjucks", "tags"],
+	nunjucksGlobals: ["nunjucks", "globals"],
+	nunjucksShortcodes: ["nunjucks", "shortcodes"],
+	nunjucksAsyncShortcodes: ["nunjucks", "asyncShortcodes"],
+	nunjucksPairedShortcodes: ["nunjucks", "pairedShortcodes"],
+	nunjucksAsyncPairedShortcodes: ["nunjucks", "asyncPairedShortcodes"],
+	javascriptFunctions: ["javascript", "functions"],
+	javascriptFilters: ["javascript", "filters"],
+	javascriptShortcodes: ["javascript", "shortcodes"],
+	javascriptPairedShortcodes: ["javascript", "pairedShortcodes"],
+};
+
+function addFlatEngineAliases(mergedConfig) {
+	for (let [flatKey, [group, key]] of Object.entries(FLAT_ENGINE_ALIASES)) {
+		mergedConfig[group] ??= {};
+
+		// Flat keys from config return objects merge under Configuration API values
+		if (Object.hasOwn(mergedConfig, flatKey)) {
+			let flatValue = mergedConfig[flatKey];
+			let nestedValue = mergedConfig[group][key];
+			mergedConfig[group][key] =
+				nestedValue === undefined
+					? flatValue
+					: Merge({}, { value: flatValue }, { value: nestedValue }).value;
+		}
+
+		Object.defineProperty(mergedConfig, flatKey, {
+			get: () => mergedConfig[group][key],
+			set: (value) => {
+				mergedConfig[group][key] = value;
+			},
+			enumerable: true,
+			configurable: true,
+		});
+	}
+}
+
 /**
  * @module 11ty/eleventy/TemplateConfig
  */
@@ -550,6 +600,7 @@ class TemplateConfig {
 		}
 
 		Merge(mergedConfig, eleventyConfigApiMergingObject);
+		addFlatEngineAliases(mergedConfig);
 
 		debug("Current configuration: %o", mergedConfig);
 

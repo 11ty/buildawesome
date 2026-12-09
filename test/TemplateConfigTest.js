@@ -716,3 +716,25 @@ test("Template engines set by plugins apply to the merged config", async (t) => 
 	t.assert.strictEqual(cfg.htmlTemplateEngine, "njk");
 	t.assert.strictEqual(cfg.markdownTemplateEngine, "njk");
 });
+
+test("Flat engine keys are aliases of the nested engine config", async (t) => {
+	let templateCfg = new TemplateConfig(null, false);
+	let apiFilter = () => "api";
+	let returnedFilter = () => "returned";
+	templateCfg.userConfig.addLiquidFilter("api", apiFilter);
+	templateCfg.userConfig.setLiquidOptions({ dynamicPartials: false });
+	await templateCfg.init({
+		liquidFilters: { returned: returnedFilter },
+		liquidOptions: { jsTruthy: false },
+	});
+
+	let cfg = templateCfg.getConfig();
+	t.assert.strictEqual(cfg.liquidFilters, cfg.liquid.filters);
+	t.assert.strictEqual(cfg.liquid.filters.returned, returnedFilter);
+	t.assert.strictEqual(typeof cfg.liquid.filters.api, "function");
+	t.assert.deepStrictEqual(cfg.liquid.options, { jsTruthy: false, dynamicPartials: false });
+
+	let replacement = {};
+	cfg.nunjucksGlobals = replacement;
+	t.assert.strictEqual(cfg.nunjucks.globals, replacement);
+});

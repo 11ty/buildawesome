@@ -50,7 +50,7 @@ export default class ComputedData {
 	) {
 		// TODO bug? no access to non-universal config things?
 		let context = {
-			...this.config?.javascriptFunctions,
+			...this.config?.javascript?.functions,
 			tmpl: templateInstance,
 		};
 
