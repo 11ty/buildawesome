@@ -30,10 +30,11 @@
     "test": "node --test package-bundler/test/test.js && npm run build && npx vitest",
     "prepare": "npm run build"
   },
-  "author": "Zach Leatherman <zachleatherman@gmail.com> (https://zachleat.com/)",
+  "author": "Zach Leatherman (https://zachleat.com/)",
   "repository": {
     "type": "git",
-    "url": "git://github.com/11ty/buildawesome.git"
+    "url": "git+https://github.com/11ty/buildawesome.git",
+    "directory": "packages/browser"
   },
   "bugs": "https://github.com/11ty/buildawesome/issues",
   "homepage": "https://www.11ty.dev/",

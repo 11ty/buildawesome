@@ -41,7 +41,8 @@
   "author": "Zach Leatherman (https://zachleat.com/)",
   "repository": {
     "type": "git",
-    "url": "git://github.com/11ty/buildawesome.git"
+    "url": "git+https://github.com/11ty/buildawesome.git",
+    "directory": "packages/build-awesome"
   },
   "bugs": "https://github.com/11ty/buildawesome/issues",
   "homepage": "https://build.awesome.me/",
