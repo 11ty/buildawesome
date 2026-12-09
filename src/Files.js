@@ -8,6 +8,7 @@ import DirContains from "./Util/DirContains.js";
 import TemplateGlob from "./TemplateGlob.js";
 import { createIgnoreMatcher, hasNegatedPattern } from "./Util/GlobMatcher.js";
 import checkPassthroughCopyBehavior from "./Util/PassthroughCopyBehaviorCheck.js";
+import { getTemplateSidecarPath, isSidecarPath } from "./Data/Editable.js";
 
 const debug = createDebug("Files");
 
@@ -401,16 +402,46 @@ export class Files {
 		);
 		let shapes = {};
 
+		let owners = {};
 		for (let incrementalFilePath of incrementalFilePaths) {
 			if (passthroughIncrementalPaths.includes(incrementalFilePath)) {
 				shapes[incrementalFilePath] = "copy";
 			} else if (paths.includes(incrementalFilePath)) {
 				shapes[incrementalFilePath] = "template";
+			} else {
+				let owner = this.#getSidecarOwner(paths, incrementalFilePath);
+				if (owner) {
+					owners[incrementalFilePath] = owner;
+				}
 			}
 			// otherwise: include/layout/unknown
 		}
 
+		// A page’s own sidecar changes only that page, as an edit to it would, unless something else in the queue needs more
+		if (incrementalFilePaths.every((filePath) => shapes[filePath] || owners[filePath])) {
+			for (let owner of Object.values(owners)) {
+				shapes[owner] = "template";
+			}
+		}
+
 		return shapes;
+	}
+
+	// The one template on disk a sidecar is named for (`index.md` for `index.$editable.json`), if exactly one
+	#getSidecarOwner(paths, filePath) {
+		if (!isSidecarPath(filePath)) {
+			return;
+		}
+		let sidecar = TemplatePath.addLeadingDotSlash(filePath);
+		// Not a virtual template’s, which has no file of its own
+		let onDisk = new Set(this.pathCache || paths);
+		let owners = paths.filter(
+			(templatePath) =>
+				onDisk.has(templatePath) &&
+				getTemplateSidecarPath(TemplatePath.addLeadingDotSlash(templatePath), this.extensionMap) ===
+					sidecar,
+		);
+		return owners.length === 1 ? owners[0] : undefined;
 	}
 
 	/* For `eleventy --watch` */

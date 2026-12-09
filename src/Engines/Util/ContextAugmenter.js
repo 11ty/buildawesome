@@ -1,3 +1,5 @@
+import { ArgumentHelper } from "../../Data/DataSourceLocation.js";
+
 const DATA_KEYS = ["page", "eleventy", "buildawesome", "collections"];
 const DATA_METHOD = "getData";
 
@@ -48,9 +50,9 @@ export function augmentObject(targetObject, options = {}) {
 		if (options.lazy) {
 			let value;
 			if (typeof options.getter == "function") {
-				value = () => options.getter(key, options.source);
+				value = () => ArgumentHelper.unwrap(options.getter(key, options.source));
 			} else {
-				value = () => options.source?.[key];
+				value = () => ArgumentHelper.unwrap(options.source?.[key]);
 			}
 
 			// lazy getter important for Liquid strictVariables support
@@ -64,7 +66,8 @@ export function augmentObject(targetObject, options = {}) {
 			}
 
 			if (value) {
-				targetObject[key] = value;
+				// Raw values, not the data map’s located ones (e.g. `this.page.inputPath` as a string)
+				targetObject[key] = ArgumentHelper.unwrap(value);
 				markAugmented(targetObject, key);
 			}
 		}

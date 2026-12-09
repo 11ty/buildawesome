@@ -1,0 +1,1 @@
+<h1>{{ metadata.title }}</h1><p>{{ metadata.author.name }}</p>{% for post in collections.posts %}<u>{{ post.url }}</u><i>{{ post.data.title }}</i><s>{{ post.data.section }}</s><b>{{ post.data.title | shout }}</b>{% endfor %}

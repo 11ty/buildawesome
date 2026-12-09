@@ -3,6 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import Eleventy from "../src/Core.js";
 import PathNormalizer from "../src/Util/PathNormalizer.js";
+import { EDITING_FLAG } from "../src/Data/Editable.js";
 import { RenderPlugin } from "../src/Plugins/RenderPlugin.js";
 import WebCPlugin from "@11ty/eleventy-plugin-webc";
 
@@ -204,6 +205,24 @@ describe("Incremental includes", { concurrency: true }, () => {
     t.assert.strictEqual(elev.isIncrementalBuildPossible([`./${dir}/_data/site.json`]), false);
     let rendered = await trigger("_data/site.json", JSON.stringify({ title: "B" }));
     t.assert.strictEqual(rendered.includes("static.njk"), true);
+  });
+
+  test("Deleting a page sidecar is incremental", async (t) => {
+    let dir = createProject("sidecar-delete");
+    fs.writeFileSync(path.join(dir, "titled.njk"), "---\ntitle: A\n$editable:\n  title: {}\n---\n{% rendered %}{{ title }}");
+    fs.writeFileSync(path.join(dir, "titled.$editable.json"), JSON.stringify({ title: "B" }));
+    let { elev, trigger, read } = await getWatchInstance(dir, {
+      config($config) {
+        $config.addExperimentalBehavior(EDITING_FLAG);
+      },
+    });
+    t.assert.strictEqual(read("titled/index.html"), "B");
+
+    fs.rmSync(path.join(dir, "titled.$editable.json"));
+    elev.eleventyConfig.existsCache.delete(`./${dir}/titled.$editable.json`);
+    t.assert.strictEqual(elev.isIncrementalBuildPossible([`./${dir}/titled.$editable.json`]), true);
+    t.assert.deepStrictEqual(await trigger("titled.$editable.json"), ["titled.njk"]);
+    t.assert.strictEqual(read("titled/index.html"), "A");
   });
 
   test("Passthrough copy outside the input directory is incremental", async (t) => {

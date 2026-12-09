@@ -1,8 +1,18 @@
-import { Tokenizer, TokenKind, LookupType, Parser, evalToken, Liquid as LiquidJs } from "liquidjs";
+import {
+	Tokenizer,
+	TokenKind,
+	LookupType,
+	Parser,
+	defaultOperators,
+	evalToken,
+	Liquid as LiquidJs,
+} from "liquidjs";
 import { TemplatePath } from "@11ty/eleventy-utils";
 
 import TemplateEngine from "./TemplateEngine.js";
 import { augmentObject } from "./Util/ContextAugmenter.js";
+import { ArgumentHelper } from "../Data/DataSourceLocation.js";
+import { DataCascadeManager } from "../Data/DataCascade.js";
 
 export default class Liquid extends TemplateEngine {
 	// Legacy argument tokens (number, double/single quoted string, keyword), separated by commas or whitespace.
@@ -26,6 +36,10 @@ export default class Liquid extends TemplateEngine {
 		this.liquidLib = override || new LiquidJs(this.getLiquidOptions());
 		this.setEngineLib(this.liquidLib, Boolean(this.config.libraryOverrides.liquid));
 		this.#trackPartialFiles();
+
+		if (this.config.experimentalFlags?.includes(DataCascadeManager.FLAGS.DATA_LOCATION)) {
+			this.#wrapExistingFilters();
+		}
 
 		this.addFilters(this.config.liquid.filters);
 
@@ -53,7 +67,56 @@ export default class Liquid extends TemplateEngine {
 		let options = Object.assign(defaults, this.liquidOptions || {});
 		// debug("Liquid constructor options: %o", options);
 
+		if (this.config.experimentalFlags?.includes(DataCascadeManager.FLAGS.DATA_LOCATION)) {
+			options.outputEscape = Liquid.getDataMapOutputEscape(options.outputEscape);
+			options.operators = Liquid.getDataMapOperators(options.operators ?? defaultOperators);
+		}
+
 		return options;
+	}
+
+	// Built-in filters (and any registered directly on the library) receive real values too
+	#wrapExistingFilters() {
+		let { filters } = this.liquidLib;
+		for (let name in filters) {
+			let filter = filters[name];
+			if (typeof filter === "function") {
+				filters[name] = ArgumentHelper.wrapFilter(filter);
+			} else if (typeof filter?.handler === "function") {
+				// e.g. `raw`, registered as `{ handler, raw: true }`
+				filters[name] = { ...filter, handler: ArgumentHelper.wrapFilter(filter.handler) };
+			}
+		}
+	}
+
+	// Comparisons see real values, e.g. `{% if title == "Home" %}` or `{% if tags contains "news" %}`
+	static getDataMapOperators(operators) {
+		return Object.fromEntries(
+			Object.entries(operators).map(([name, operator]) => [
+				name,
+				(...args) => operator(...args.map((arg) => ArgumentHelper.unwrap(arg))),
+			]),
+		);
+	}
+
+	/* Liquid prints output with `String(value)`, which yields a located value’s real text. Print its
+	 * marker instead. `outputEscape` runs only on `{{ }}` output, so comparisons keep the real value.
+	 */
+	static getDataMapOutputEscape(outputEscape) {
+		/** @this {object} */
+		return function (value, ...args) {
+			if (ArgumentHelper.hasLocation(value)) {
+				return value.toString();
+			}
+			if (typeof outputEscape === "function") {
+				return outputEscape.call(this, value, ...args);
+			}
+			// The names liquidjs accepts: `escape` or `json`
+			if (typeof outputEscape === "string") {
+				return this.liquid.filters[outputEscape].call(this, value, ...args);
+			}
+			return value;
+		};
 	}
 
 	// Records `include`, `render`, and `layout` files in the dependency graph for incremental builds
@@ -89,12 +152,12 @@ export default class Liquid extends TemplateEngine {
 	}
 
 	static wrapFilter(name, fn) {
+		let callback = ArgumentHelper.wrapFilter(fn);
+
 		/**
 		 * @this {object}
 		 */
 		return function (...args) {
-			// TODO ArgumentHelper.wrapFilter(fn);
-
 			// Set this.eleventy and this.page
 			if (typeof this.context?.get === "function") {
 				augmentObject(this, {
@@ -106,7 +169,7 @@ export default class Liquid extends TemplateEngine {
 			}
 
 			// We *don’t* wrap this in an EleventyFilterError because Liquid has a better error message with line/column information in the template
-			return fn.call(this, ...args);
+			return callback.call(this, ...args);
 		};
 	}
 

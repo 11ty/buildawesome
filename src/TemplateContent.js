@@ -7,6 +7,9 @@ import JavaScriptFrontMatter from "./Engines/FrontMatter/JavaScript.js";
 import { createDebug } from "./Util/DebugLogUtil.js";
 import { EOL } from "./Util/NewLineAdapter.js";
 import TemplateData from "./Data/TemplateData.js";
+import { applySidecar } from "./Data/Editable.js";
+import { renderDataMapContent, wantsDataMapContent } from "./Data/DataMapRender.js";
+import { mergeFrontMatterLocations } from "./Data/TemplateLocations.js";
 import { ResolveConfigurationData } from "./Data/ResolveConfigurationData.js";
 import TemplateRender from "./TemplateRender.js";
 import BaseError from "./Errors/BaseError.js";
@@ -29,6 +32,7 @@ class TemplateContent {
 	#extensionMap;
 	#configOptions;
 	#frontMatterOptions;
+	#dataMapContents = new WeakMap();
 	#bodyLineOffset = 0;
 
 	constructor(inputPath, templateConfig) {
@@ -435,6 +439,10 @@ class TemplateContent {
 		return fm.content;
 	}
 
+	get dataCascade() {
+		return this.templateData?.getTemplateDirectoryDataCascade(this.inputPath);
+	}
+
 	// Engines only see the body, so shift their reported line numbers past the front matter.
 	async offsetBodyErrorLineNumbers(e, str) {
 		if (this.frontMatterOverride) {
@@ -473,6 +481,8 @@ class TemplateContent {
 			isVirtualTemplate: Boolean(virtualTemplateData),
 		});
 
+		let sidecar = this.templateData?.sidecars.getForTemplate(this.inputPath);
+
 		let tr = await this.getTemplateRender();
 		let extraData = await tr.engine.getExtraDataFromFile(this.inputPath);
 
@@ -481,8 +491,17 @@ class TemplateContent {
 			isVirtualTemplate: Boolean(virtualTemplateData),
 		});
 
+		mergeFrontMatterLocations(this.dataCascade, this.inputPath, {
+			frontMatterData,
+			extraData,
+			virtualTemplateData,
+			sidecar,
+		});
+
+		// After the `data` export of a `.11ty.js` template too, so the sidecar’s values win
+		let merged = Object.assign(frontMatterData, extraData, virtualTemplateData);
 		let data = ResolveConfigurationData.normalize(
-			Object.assign(frontMatterData, extraData, virtualTemplateData),
+			sidecar ? applySidecar(merged, sidecar.data) : merged,
 		);
 
 		return {
@@ -723,6 +742,14 @@ class TemplateContent {
 		return suffix.join("");
 	}
 
+	getDataMapContent(data) {
+		let content = this.#dataMapContents.get(data);
+		if (content instanceof Error) {
+			throw content;
+		}
+		return content;
+	}
+
 	async _render(str, data, options = {}) {
 		let { templateOnly, type, renderContext } = options;
 
@@ -752,6 +779,12 @@ class TemplateContent {
 			templateBenchmark.before();
 			if (inputPathBenchmark) {
 				inputPathBenchmark.before();
+			}
+
+			if (type === "Content" && wantsDataMapContent(this, data)) {
+				this.#dataMapContents.set(data, await renderDataMapContent(this, fn, data));
+			} else {
+				this.#dataMapContents.delete(data);
 			}
 
 			// `renderContext` collects intermediate output between pipeline steps

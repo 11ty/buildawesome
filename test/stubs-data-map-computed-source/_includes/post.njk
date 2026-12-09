@@ -1,0 +1,11 @@
+---js
+const eleventyComputed = {
+	title: function (data) {
+		return (data.draft ? "(DRAFT) " : "") + data.title.trim().toUpperCase();
+	},
+	headline: (data) => `${data.title}!`,
+	fromJs: (data) => `${data.jsValue}!`,
+	summary: (data) => `${data.title}: ${data.subtitle}`,
+};
+---
+<h1>{{ title }}</h1><h2>{{ headline }}</h2><p>{{ fromJs }}</p><h3>{{ summary }}</h3>

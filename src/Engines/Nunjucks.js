@@ -11,6 +11,8 @@ import TemplateEngine from "./TemplateEngine.js";
 import BaseError from "../Errors/BaseError.js";
 import { augmentObject } from "./Util/ContextAugmenter.js";
 import { createDebug } from "../Util/DebugLogUtil.js";
+import { ArgumentHelper } from "../Data/DataSourceLocation.js";
+import { DataCascadeManager } from "../Data/DataCascade.js";
 
 const debug = createDebug("Nunjucks");
 
@@ -165,6 +167,10 @@ export default class Nunjucks extends TemplateEngine {
 
 		this.setEngineLib(this.njkEnv, Boolean(this.config.libraryOverrides.njk));
 
+		if (this.config.experimentalFlags?.includes(DataCascadeManager.FLAGS.DATA_LOCATION)) {
+			this.#wrapExistingFilters();
+		}
+
 		this.addFilters(this.config.nunjucks.filters);
 		this.addFilters(this.config.nunjucks.asyncFilters, true);
 
@@ -187,6 +193,16 @@ export default class Nunjucks extends TemplateEngine {
 		this.addGlobals(this.config.nunjucks.globals);
 	}
 
+	// Built-in filters (and any added directly to the environment) receive real values too
+	#wrapExistingFilters() {
+		let { SafeString } = NunjucksLib.runtime;
+		let toPrimitive = (result) => (result instanceof SafeString ? result.val : undefined);
+
+		for (let [name, filter] of Object.entries(this.njkEnv.filters)) {
+			this.njkEnv.filters[name] = ArgumentHelper.wrapFilter(filter, { toPrimitive });
+		}
+	}
+
 	addFilters(filters, isAsync) {
 		for (let name in filters) {
 			this.njkEnv.addFilter(name, Nunjucks.wrapFilter(name, filters[name], isAsync), isAsync);
@@ -194,6 +210,8 @@ export default class Nunjucks extends TemplateEngine {
 	}
 
 	static wrapFilter(name, fn, isAsync = false) {
+		let callback = ArgumentHelper.wrapFilter(fn, { async: isAsync });
+
 		return function (...args) {
 			let getError = (e) =>
 				new BuildAwesomeNunjucksError(
@@ -212,7 +230,7 @@ export default class Nunjucks extends TemplateEngine {
 					args.push((error, result) => cb(error ? getError(error) : null, result));
 				}
 
-				return fn.call(this, ...args);
+				return callback.call(this, ...args);
 			} catch (e) {
 				throw getError(e);
 			}

@@ -1,0 +1,10 @@
+{
+  "title": "Edited",
+  "tags": ["edited"],
+  "seo": {
+    "description": "Edited description"
+  },
+  "$editable": {
+    "seo.description": {}
+  }
+}

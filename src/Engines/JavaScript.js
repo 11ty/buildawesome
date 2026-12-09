@@ -5,6 +5,7 @@ import BaseError from "../Errors/BaseError.js";
 import getJavaScriptData from "../Util/GetJavaScriptData.js";
 import { DynamicImport } from "../Util/Require.js";
 import { augmentFunction, augmentObject } from "./Util/ContextAugmenter.js";
+import { ArgumentHelper } from "../Data/DataSourceLocation.js";
 
 class JavaScriptTemplateNotDefined extends BaseError {}
 
@@ -180,7 +181,7 @@ export default class JavaScript extends TemplateEngine {
 			}
 
 			// prefer pre-existing `page` javascriptFunction, if one exists
-			fns[key] = augmentFunction(configFns[key], {
+			fns[key] = augmentFunction(ArgumentHelper.wrapFilter(configFns[key]), {
 				source: inst,
 				dataGetter: (inst) => inst.getData(),
 				overwrite: false,
@@ -191,8 +192,7 @@ export default class JavaScript extends TemplateEngine {
 
 	// Backwards compat
 	static wrapJavaScriptFunction(inst, fn) {
-		// TODO ArgumentHelper.wrapFilter(fn);
-		return augmentFunction(fn, {
+		return augmentFunction(ArgumentHelper.wrapFilter(fn), {
 			source: inst,
 			dataGetter: (inst) => inst.getData(),
 		});

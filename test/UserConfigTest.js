@@ -395,6 +395,19 @@ test("configureFeatures keeps each setter’s validation", (t) => {
   });
 });
 
+test("setServerOptions merges `onRequest` routes and `middleware` from each call", (t) => {
+  let userCfg = new UserConfig();
+  let pluginRoute = () => "plugin";
+  let pluginMiddleware = () => {};
+  let userRoute = () => "user";
+  let userMiddleware = () => {};
+  userCfg.setServerOptions({ onRequest: { "/plugin": pluginRoute }, middleware: [pluginMiddleware] });
+  userCfg.setServerOptions({ onRequest: { "/user": userRoute }, middleware: [userMiddleware] });
+
+  t.assert.deepStrictEqual(userCfg.serverOptions.onRequest, { "/plugin": pluginRoute, "/user": userRoute });
+  t.assert.deepStrictEqual(userCfg.serverOptions.middleware, [pluginMiddleware, userMiddleware]);
+});
+
 test("reset clears template engines and experimental flags", (t) => {
   let userCfg = new UserConfig();
   userCfg.setHtmlTemplateEngine("njk");

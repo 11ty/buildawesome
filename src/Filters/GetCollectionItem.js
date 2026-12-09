@@ -1,9 +1,16 @@
+import { ArgumentHelper } from "../Data/DataSourceLocation.js";
+
+// Location-aware values are objects, so compare what they wrap
+function isSame(a, b) {
+	return ArgumentHelper.unwrap(a) === ArgumentHelper.unwrap(b);
+}
+
 export function findCollectionItemIndex(collection, page) {
 	let j = 0;
 	for (let item of collection) {
 		if (
-			item.inputPath === page.inputPath &&
-			(item.outputPath === page.outputPath || item.url === page.url)
+			isSame(item.inputPath, page.inputPath) &&
+			(isSame(item.outputPath, page.outputPath) || isSame(item.url, page.url))
 		) {
 			return j;
 		}

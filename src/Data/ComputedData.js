@@ -244,6 +244,11 @@ export default class ComputedData {
 		return this.#signals.get(data)?.getDependencies(key) || [];
 	}
 
+	// Every data path a computed value read, e.g. `title` for a computed `title`
+	getReads(key, data) {
+		return this.#signals.get(data)?.getReads(key) || [];
+	}
+
 	async #pull(key, data, signals, stack) {
 		let signal = signals.get(key);
 		if (!signal.isIdle) {
@@ -335,6 +340,9 @@ export default class ComputedData {
 		}
 
 		debug("%o accesses %o variables", key, varsUsed);
+		for (let path of [...declaredDependencies, ...varsUsed]) {
+			signals.get(key).reads.add(path);
+		}
 
 		if (await this.#pullVars(key, [...declaredDependencies, ...varsUsed], data, signals, stack)) {
 			return value(data);
@@ -397,6 +405,7 @@ export default class ComputedData {
 			}
 
 			let path = parentPath ? `${parentPath}.${prop}` : prop;
+			context.signals.get(context.key).reads.add(path);
 
 			if (context.signals.isUnavailable(path)) {
 				context.unavailable ??= path;

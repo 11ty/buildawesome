@@ -1862,3 +1862,9 @@ test("eleventy.layouts Event", async (t) => {
   await tm.add(tmpl);
   await tm.cache();
 });
+
+test("renderMarkdownPreview renders with the site’s Markdown library, not as a template", async (t) => {
+  let eleventyConfig = await getTemplateConfigInstance();
+  let tm = new TemplateMap(eleventyConfig);
+  t.assert.strictEqual(await tm.renderMarkdownPreview("# Hi\n\n{{ title }}"), "<h1>Hi</h1>\n<p>{{ title }}</p>\n");
+});

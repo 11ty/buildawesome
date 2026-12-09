@@ -109,6 +109,7 @@
 		"eslint": "^10.16.0",
 		"eslint-config-prettier": "^10.1.9",
 		"globals": "^17.15.0",
+		"js-yaml": "^5.5.0",
 		"jsx-async-runtime": "^3.0.2",
 		"luxon": "^3.7.2",
 		"markdown-it-abbr": "^2.0.0",

@@ -3,6 +3,10 @@ import { Merge, TemplatePath } from "@11ty/eleventy-utils";
 import TemplateLayoutPathResolver from "./TemplateLayoutPathResolver.js";
 import TemplateContent from "./TemplateContent.js";
 import { getLayoutCache } from "./LayoutCache.js";
+import { DataCascade } from "./Data/DataCascade.js";
+import { DataMap, wrapContentLocation } from "./Data/DataSourceLocation.js";
+import { applySidecar } from "./Data/Editable.js";
+import TemplateData from "./Data/TemplateData.js";
 
 // https://github.com/11ty/eleventy/issues/3954
 class CdataWrapper {
@@ -38,6 +42,7 @@ class CdataWrapper {
 
 class TemplateLayout extends TemplateContent {
 	#dataCache;
+	#layoutDataCascade = new DataCascade();
 
 	constructor(key, extensionMap, eleventyConfig) {
 		if (!eleventyConfig || eleventyConfig.constructor.name !== "TemplateConfig") {
@@ -57,6 +62,10 @@ class TemplateLayout extends TemplateContent {
 		this.key = resolver.getNormalizedLayoutKey();
 		this.dataKeyLayoutPath = key;
 		this.inputPath = resolvedPath;
+	}
+
+	getLayoutDataCascade() {
+		return this.#layoutDataCascade;
 	}
 
 	getKey() {
@@ -97,6 +106,10 @@ class TemplateLayout extends TemplateContent {
 
 	async getTemplateLayoutMapEntry() {
 		let { data: frontMatterData } = await this.getFrontMatterData();
+		let sidecar = TemplateData.createSidecars(
+			this.eleventyConfig,
+			() => this.extensionMap,
+		).getForLayout(this.inputPath);
 		return {
 			// Used by `TemplateLayout.getTemplate()`
 			key: this.dataKeyLayoutPath,
@@ -104,7 +117,9 @@ class TemplateLayout extends TemplateContent {
 			inputPath: this.inputPath,
 
 			// used by `this.getData()`
-			frontMatterData,
+			frontMatterData: sidecar ? applySidecar(frontMatterData, sidecar.data) : frontMatterData,
+			ownFrontMatterData: frontMatterData,
+			sidecar,
 		};
 	}
 
@@ -170,7 +185,15 @@ class TemplateLayout extends TemplateContent {
 		let map = await this.getTemplateLayoutMap();
 		let dataToMerge = [];
 		for (let j = map.length - 1; j >= 0; j--) {
-			dataToMerge.push(map[j].frontMatterData);
+			let { frontMatterData, ownFrontMatterData, inputPath, sidecar } = map[j];
+			dataToMerge.push(frontMatterData);
+			// Shared by every page using the layout
+			this.#layoutDataCascade.mergeTopLevel(
+				ownFrontMatterData,
+				inputPath,
+				{ shared: true },
+				sidecar,
+			);
 		}
 
 		// Deep merge of layout front matter
@@ -249,12 +272,16 @@ class TemplateLayout extends TemplateContent {
 	// Inefficient? We want to compile all the templatelayouts into a single reusable callback?
 	// Trouble: layouts may need data variables present downstream/upstream
 	// This is called from Template->renderPageEntry
-	async renderLayoutPageEntry(pageEntry) {
+	async renderLayoutPageEntry(pageEntry, dataCascade) {
 		let pageTemplateSyntax = pageEntry.template?.getEngineNames(
 			pageEntry.template.getEngineOverride(pageEntry.data),
 		);
-		let templateContent = pageEntry.templateContent;
+		let templateContent = dataCascade
+			? pageEntry.template.getDataMapContent(pageEntry.data)
+			: pageEntry.templateContent;
 		let compiledFunctions = await this.getCompiledLayoutFunctions();
+		// `content` points to the file that rendered it (the page template or the child layout)
+		let contentFilePath = pageEntry.template?.inputPath;
 
 		for (let { render, template } of compiledFunctions) {
 			await template.asyncTemplateInitialization();
@@ -265,13 +292,18 @@ class TemplateLayout extends TemplateContent {
 			);
 			let cdata = new CdataWrapper(pageTemplateSyntax, layoutTemplateSyntax);
 
-			let data = {
-				...pageEntry.data,
-				// This should come *after* data, so `content` have override `content` props set in data cascade
-				content: cdata.wrap(templateContent),
-			};
 			try {
-				templateContent = cdata.unwrap(await render(data));
+				let data = {
+					...pageEntry.data,
+					// This should come *after* data, so `content` have override `content` props set in data cascade
+					content: cdata.wrap(
+						dataCascade ? wrapContentLocation(contentFilePath, templateContent) : templateContent,
+					),
+				};
+				templateContent = cdata.unwrap(
+					await render(dataCascade ? DataMap.create(data, dataCascade.getLocations()) : data),
+				);
+				contentFilePath = template.inputPath;
 			} catch (e) {
 				await template.offsetBodyErrorLineNumbers(e, await template.getPreRender());
 				throw e;
@@ -285,6 +317,7 @@ class TemplateLayout extends TemplateContent {
 	resetCaches(types) {
 		super.resetCaches(types);
 		this.#dataCache = undefined;
+		this.#layoutDataCascade = new DataCascade();
 		delete this.layoutChain;
 		delete this.cachedLayoutMap;
 		delete this.cachedCompiledLayoutFunction;

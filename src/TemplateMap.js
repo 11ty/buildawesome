@@ -13,6 +13,9 @@ import { withoutTracking } from "./Data/InternalReads.js";
 import { createDebug } from "./Util/DebugLogUtil.js";
 import { isGlobMatch } from "./Util/GlobMatcher.js";
 import { disabledCollections, getDisabledCollectionsError } from "./Util/DisabledCollections.js";
+import { EDITING_FLAG } from "./Data/Editable.js";
+import { generateEditableMap } from "./Data/EditableMap.js";
+import { mergeCollectionLocations } from "./Data/TemplateLocations.js";
 
 const debug = createDebug("TemplateMap");
 
@@ -31,6 +34,7 @@ const SPECIAL_COLLECTION_NAMES = {
 
 class TemplateMap {
 	#dependencyMapInitialized = false;
+	#templateData;
 	// Config collection name to the parts of the collection API it read
 	#userConfigCollectionReads = new Map();
 	#staleUserConfigCollectionNames = new Set();
@@ -68,6 +72,10 @@ class TemplateMap {
 			this._config = this.eleventyConfig.getConfig();
 		}
 		return this._config;
+	}
+
+	setTemplateData(templateData) {
+		this.#templateData = templateData;
 	}
 
 	get #collectionsDisabled() {
@@ -391,6 +399,10 @@ class TemplateMap {
 			.filter(Boolean);
 	}
 
+	mergeDataCascadeLocations() {
+		mergeCollectionLocations(this.#templateData, this.collectionsData);
+	}
+
 	async cache() {
 		if (!this.#dependencyMapInitialized) {
 			this.addAllToGlobalDependencyGraph();
@@ -413,12 +425,17 @@ class TemplateMap {
 		await this.initDependencyMap(fullTemplateOrder);
 		this.eleventyConfig.queryRegistry.populateAll();
 		await this.resolveRemainingComputedData();
+		this.mergeDataCascadeLocations();
 
 		let orderedPaths = this.#removeTagsFromTemplateOrder(fullTemplateOrder);
 
 		let orderedMap = orderedPaths.map((inputPath) => {
 			return this.getMapEntryForInputPath(inputPath);
 		});
+
+		if (this.eleventyConfig.isWatchOrServe()) {
+			this.eleventyConfig.transformCache?.setUrls(this.generateInputUrlContentMap(orderedMap));
+		}
 
 		await this.config.events.emitLazy("buildawesome.contentmap", () => {
 			return {
@@ -437,6 +454,33 @@ class TemplateMap {
 		this.checkForMissingFileExtensions();
 
 		await this.config.events.emitLazy("buildawesome.layouts", () => this.generateLayoutsMap());
+
+		if (this.config.experimentalFlags?.includes(EDITING_FLAG)) {
+			await this.config.events.emitLazy("buildawesome.editable", async () => ({
+				...(await generateEditableMap(orderedMap, { config: this.config, logger: this.logger })),
+				renderPage: (url, body, options) => this.renderPagePreview(url, body, options),
+				renderMarkdown: (markdown, file) => this.renderMarkdownPreview(markdown, file),
+				engineOverrideKey: this.config.keys.engineOverride,
+				pathPrefix: this.config.pathPrefix,
+			}));
+		}
+	}
+
+	// The site’s own Markdown library, without the template language that runs before it
+	async renderMarkdownPreview(markdown, file) {
+		let { default: Markdown } = await import("./Engines/Markdown.js");
+		let render = await new Markdown("md", this.eleventyConfig).compile(markdown, file);
+		return render({});
+	}
+
+	// A body as the page at `url` renders it, without its layout: `undefined` for a page this build didn’t have
+	async renderPagePreview(url, body, options) {
+		for (let entry of this.getMap()) {
+			let page = entry._pages?.find((page) => page.url === url);
+			if (page) {
+				return entry.template.renderPreview(page, body, options);
+			}
+		}
 	}
 
 	generateInputUrlContentMap(orderedMap) {

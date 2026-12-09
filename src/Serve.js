@@ -235,6 +235,11 @@ export default class Serve {
 		};
 	}
 
+	// How many pages the dev server can reach
+	get clientCount() {
+		return this._server?.updateServer?.clients?.size ?? 0;
+	}
+
 	get options() {
 		if (this.#options) {
 			return this.#options;

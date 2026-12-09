@@ -5,6 +5,8 @@ import { DeepCopy, Merge, TemplatePath, isPlainObject } from "@11ty/eleventy-uti
 import { inspect } from "../Adapters/Packages/inspect.js";
 import unique from "../Util/Objects/Unique.js";
 import TemplateGlob from "../TemplateGlob.js";
+import { DataCascade, DataCascadeManager } from "./DataCascade.js";
+import ProjectDirectories from "../Util/ProjectDirectories.js";
 import BaseError from "../Errors/BaseError.js";
 import ConfigurationGlobalData from "./ConfigurationGlobalData.js";
 import {
@@ -19,6 +21,8 @@ import ReservedData from "../Util/ReservedData.js";
 import { isTypeScriptSupported } from "../Util/TypeScriptFeatureTest.cjs";
 import { ResolveConfigurationData } from "../Data/ResolveConfigurationData.js";
 import { createDebug } from "../Util/DebugLogUtil.js";
+import { Sidecars } from "./Sidecars.js";
+import { SIDECAR_SUFFIX, applySidecar, getDataFileSidecarPath, isSidecarPath } from "./Editable.js";
 
 const { set: lodashSet, get: lodashGet } = lodash;
 
@@ -50,8 +54,13 @@ class TemplateData {
 	];
 
 	#rawImports;
+	#sharedDataFilePaths = new Set(); // local data files that belong to a directory, not a single template
 	#globalData;
 	#templateDirectoryData = {};
+	#dataCascadeManager = new DataCascadeManager();
+	#globalDataCascade;
+	#sidecars;
+	#collectionsDataCascade;
 	// Directory data files are shared by every template in the directory
 	#dataFileContents = new Map();
 	#directoryDataPaths = new Map();
@@ -67,6 +76,12 @@ class TemplateData {
 
 		this.templateConfig = templateConfig;
 		this.config = this.templateConfig.getConfig();
+
+		if (this.config.experimentalFlags.includes(DataCascadeManager.FLAGS.DATA_LOCATION)) {
+			this.#dataCascadeManager.setEnabled(true);
+			this.#globalDataCascade = this.#dataCascadeManager.factory();
+			this.#collectionsDataCascade = this.#dataCascadeManager.factory();
+		}
 
 		this.benchmarks = {
 			data: this.config.benchmarkManager.get("Data"),
@@ -163,6 +178,17 @@ class TemplateData {
 			[this.config.keys.package]: packageJson,
 		};
 
+		if (projectPackageJsonPath) {
+			// Selectors are relative to package.json, not to `pkg`, and it’s never written from the editor
+			this.#globalDataCascade?.mergeToLocation(
+				packageJson,
+				this.config.keys.package,
+				ProjectDirectories.relativeToProjectRoot(projectPackageJsonPath),
+				undefined,
+				{ readonly: true },
+			);
+		}
+
 		if (this.config.freezeReservedData) {
 			DeepFreeze(this.#rawImports);
 		}
@@ -174,6 +200,7 @@ class TemplateData {
 		this.#globalData = null;
 		this.configApiGlobalData = null;
 		this.#templateDirectoryData = {};
+		this.#dataCascadeManager.reset();
 		this.#dataFileContents = new Map();
 		this.#directoryDataPaths = new Map();
 	}
@@ -351,10 +378,27 @@ class TemplateData {
 
 	// This is used exclusively for --watch and --serve chokidar targets
 	getTemplateDataFileGlob() {
-		if (!this.config.dataFileNames) {
-			return this.#getLegacyDataFileGlob();
+		let globs = this.config.dataFileNames
+			? this.#getDataFileGlob(this.#getDataFileNameGlobs())
+			: this.#getLegacyDataFileGlob();
+		if (this.sidecars.isEnabled()) {
+			globs.push(...this.#getDataFileGlob([`*${SIDECAR_SUFFIX}`]));
 		}
-		return this.#getDataFileGlob(this.#getDataFileNameGlobs());
+		return globs;
+	}
+
+	// Sidecar data is cleaned up like the data it patches (e.g. its `tags`)
+	static createSidecars(templateConfig, getExtensionMap) {
+		return new Sidecars(templateConfig, getExtensionMap, (data, file) =>
+			TemplateData.cleanupData(data, templateConfig.getConfig().keys.tags, { file }),
+		);
+	}
+
+	get sidecars() {
+		if (!this.#sidecars) {
+			this.#sidecars = TemplateData.createSidecars(this.templateConfig, () => this.extensionMap);
+		}
+		return this.#sidecars;
 	}
 
 	// For spidering dependencies
@@ -418,6 +462,11 @@ class TemplateData {
 			return 0;
 		});
 
+		// A data file’s sidecar patches it rather than being data of its own
+		if (this.sidecars.isEnabled()) {
+			paths = paths.filter((file) => !isSidecarPath(file));
+		}
+
 		this.pathCache = paths;
 		return paths;
 	}
@@ -443,6 +492,12 @@ class TemplateData {
 
 		for (let file of Object.values(files)) {
 			let data = await this.getDataValue(file);
+			// Before it’s merged with a same-named file, so each file is credited with its own keys
+			let ownData = data;
+			let sidecar = isPlainObject(data) ? this.sidecars.getForDataFile(file) : undefined;
+			if (sidecar) {
+				data = applySidecar(data, sidecar.data);
+			}
 			let objectPathTarget = this.getObjectPathForDataFile(file);
 
 			// Since we're joining directory paths and an array is not usable as an objectkey since two identical arrays are not double equal,
@@ -464,6 +519,16 @@ class TemplateData {
 
 			dataFileConflicts[objectPathTargetString] = file;
 			debug(`Found global data file ${file} and adding as: ${objectPathTarget}`);
+
+			// Global data is shared by every template
+			this.#globalDataCascade?.mergeToLocation(
+				ownData,
+				objectPathTargetString,
+				file,
+				undefined,
+				{ ...DataCascade.getDataFileOptions(file), shared: true },
+				sidecar,
+			);
 
 			lodashSet(globalData, objectPathTarget, data);
 
@@ -527,6 +592,15 @@ class TemplateData {
 
 		// Data from the configuration API eleventyConfig.addGLobalData and `eleventy` global
 		let configApiGlobalData = await this.getInitialGlobalData();
+		// Some day we may treat the `eleventy` global assigned here as different to Config API data (readonly vs internal)
+		if (this.#globalDataCascade) {
+			let { eleventy, buildawesome, ...configApiData } = configApiGlobalData;
+			this.#globalDataCascade.mergeTopLevel(configApiData);
+			this.#globalDataCascade.mergeTopLevel(
+				{ eleventy, buildawesome },
+				DataCascade.ELEVENTY_SUPPLIED_PATH,
+			);
+		}
 
 		let globalJson = await this.getAllGlobalData();
 		let mergedGlobalData = Merge(
@@ -564,12 +638,12 @@ class TemplateData {
 	}
 
 	/* Template and Directory data files */
-	async combineLocalData(localDataPaths) {
-		return Merge({}, ...(await this.getLocalDataSources(localDataPaths)));
+	async combineLocalData(localDataPaths, dataCascade) {
+		return Merge({}, ...(await this.getLocalDataSources(localDataPaths, dataCascade)));
 	}
 
 	// One entry per data file (least to most specific), unmerged so `override:` keys reach the data cascade
-	async getLocalDataSources(localDataPaths) {
+	async getLocalDataSources(localDataPaths, dataCascade) {
 		let sources = [];
 		if (!Array.isArray(localDataPaths)) {
 			localDataPaths = [localDataPaths];
@@ -613,24 +687,61 @@ class TemplateData {
 					dataSource[key] = path;
 				}
 
-				sources.push(ResolveConfigurationData.normalize(cleanedDataForPath));
+				// A directory’s data is shared by the templates in it, a template’s own isn’t (its edits go to the template’s sidecar)
+				let shared = this.#sharedDataFilePaths.has(path);
+				let sidecar = shared ? this.sidecars.getForDataFile(path) : undefined;
+
+				sources.push(
+					ResolveConfigurationData.normalize(
+						sidecar ? applySidecar(cleanedDataForPath, sidecar.data) : cleanedDataForPath,
+					),
+				);
+
+				// This file’s own data
+				let options = { ...DataCascade.getDataFileOptions(path), shared };
+				dataCascade?.mergeTopLevel(
+					cleanedDataForPath,
+					path,
+					options,
+					sidecar && { ...sidecar, options: { shared } },
+				);
 			}
 		}
 
 		return sources;
 	}
 
+	getCollectionsDataCascade() {
+		return this.#collectionsDataCascade;
+	}
+
+	getGlobalDataCascade() {
+		return this.#globalDataCascade;
+	}
+
 	async #getTemplateDirectoryEntry(templatePath) {
 		if (!this.#templateDirectoryData[templatePath]) {
+			let cascade;
+			if (!this.#dataCascadeManager.has(templatePath)) {
+				cascade = this.#dataCascadeManager.create(templatePath);
+			} else {
+				cascade = this.#dataCascadeManager.get(templatePath);
+			}
+
 			// Data file names match case-insensitively (#4224)
 			let existsCache = this.templateConfig.existsCache;
 			let localDataPaths = (await this.getLocalDataPaths(templatePath))
 				.map((path) => existsCache.resolve(path))
 				.filter(Boolean);
-			let sources = await this.getLocalDataSources(localDataPaths);
+			let sources = await this.getLocalDataSources(localDataPaths, cascade);
 
-			// For incremental builds, a changed data file only affects the templates using it
-			this.config.uses?.addDataFiles(templatePath, localDataPaths);
+			// For incremental builds, a changed data file (or its sidecar) only affects the templates using it
+			// Each one’s sidecar where it would be too, so the edit that creates it rebuilds them
+			let sidecarPaths = localDataPaths
+				.filter((path) => this.#sharedDataFilePaths.has(path))
+				.flatMap((path) => [getDataFileSidecarPath(path), this.sidecars.getDataFilePath(path)])
+				.filter(Boolean);
+			this.config.uses?.addDataFiles(templatePath, [...localDataPaths, ...sidecarPaths]);
 
 			this.#templateDirectoryData[templatePath] = {
 				sources,
@@ -647,6 +758,14 @@ class TemplateData {
 
 	async getTemplateDirectoryDataSources(templatePath) {
 		return (await this.#getTemplateDirectoryEntry(templatePath)).sources;
+	}
+
+	hasTemplateDirectoryDataCascade(templatePath) {
+		return this.#dataCascadeManager.has(templatePath);
+	}
+
+	getTemplateDirectoryDataCascade(templatePath) {
+		return this.#dataCascadeManager.get(templatePath);
 	}
 
 	getUserDataExtensions() {
@@ -791,7 +910,12 @@ class TemplateData {
 			debug("Using %o patterns to find template data files.", this.getDataFileNames().template);
 			this.#pushDataFilePaths(paths, parsed.dir, "template", fileNameNoExt);
 
-			paths.push(...this.#getDirectoryDataPaths(parsed.dir));
+			let directoryDataPaths = this.#getDirectoryDataPaths(parsed.dir);
+			// The data map marks directory data as shared
+			for (let path of directoryDataPaths) {
+				this.#sharedDataFilePaths.add(path);
+			}
+			paths.push(...directoryDataPaths);
 		}
 
 		debug("getLocalDataPaths(%o): %o", templatePath, paths);

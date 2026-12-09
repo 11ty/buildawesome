@@ -2,6 +2,8 @@
 class Signal {
 	state = "idle"; // idle, done, deferred
 	deps = new Set();
+	// Every data path it read, computed or not, including its own previous value
+	reads = new Set();
 	// Unavailable data path that caused a deferral
 	reason;
 
@@ -29,6 +31,7 @@ class Signal {
 	reset() {
 		this.state = "idle";
 		this.deps.clear();
+		this.reads.clear();
 		this.reason = undefined;
 	}
 }
@@ -64,6 +67,7 @@ export default class Signals {
 			if (parentSignal?.isDone) {
 				signal.done();
 				signal.deps = new Set(parentSignal.deps);
+				signal.reads = new Set(parentSignal.reads);
 			}
 		}
 	}
@@ -78,6 +82,10 @@ export default class Signals {
 
 	getDependencies(key) {
 		return Array.from(this.get(key)?.deps || []);
+	}
+
+	getReads(key) {
+		return Array.from(this.get(key)?.reads || []);
 	}
 
 	isUnavailable(path) {

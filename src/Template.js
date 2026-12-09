@@ -8,6 +8,10 @@ import chalk from "./Adapters/Packages/chalk.js";
 import { createDebug } from "./Util/DebugLogUtil.js";
 import { getCreatedTimestamp, getUpdatedTimestamp } from "./Util/Git.js";
 import TemplateContent from "./TemplateContent.js";
+import TemplateRender from "./TemplateRender.js";
+import { wantsDataMaps } from "./Data/DataSourceLocation.js";
+import { emitDataMap, renderDataMap } from "./Data/DataMapRender.js";
+import { mergeTemplateLocations } from "./Data/TemplateLocations.js";
 import TemplatePermalink from "./TemplatePermalink.js";
 import TemplateLayout from "./TemplateLayout.js";
 import TemplateFileSlug from "./TemplateFileSlug.js";
@@ -173,6 +177,8 @@ class Template extends TemplateContent {
 
 	#cacheRenderedPromise;
 	#cacheRenderedTransformsAndLayoutsPromise;
+	#dataMapPromise;
+	#layoutDataCascade;
 	#preprocessors;
 	#preprocessorCache;
 
@@ -279,6 +285,7 @@ class Template extends TemplateContent {
 		if (types.render) {
 			this.#cacheRenderedPromise = undefined;
 			this.#cacheRenderedTransformsAndLayoutsPromise = undefined;
+			this.#dataMapPromise = undefined;
 		}
 	}
 
@@ -499,6 +506,10 @@ class Template extends TemplateContent {
 		return {};
 	}
 
+	getLayoutDataCascade() {
+		return this.#layoutDataCascade;
+	}
+
 	async #getCascadeSources() {
 		let localData = {};
 		let localDataSources = [];
@@ -522,7 +533,9 @@ class Template extends TemplateContent {
 		if (!layoutKey) {
 			return {};
 		}
-		return this.getLayout(layoutKey).getData();
+		let layout = this.getLayout(layoutKey);
+		this.#layoutDataCascade = layout.getLayoutDataCascade();
+		return layout.getData();
 	}
 
 	async #getData() {
@@ -593,6 +606,10 @@ class Template extends TemplateContent {
 		}
 
 		return this.#dataCache;
+	}
+
+	mergeDataCascadeLocations(data) {
+		mergeTemplateLocations(this, data, (id, message) => this.#warnOnce(id, message));
 	}
 
 	async getPageData(data) {
@@ -708,6 +725,55 @@ class Template extends TemplateContent {
 			throw new Error("Object expected in setTransforms");
 		}
 		this.transforms = transforms;
+	}
+
+	/* A body as this page renders it, with its data and transforms but no layout, for the editor’s preview. Its own
+	 * TemplateRender, so the page’s engine override and compile cache are left alone, and the page’s bundles as they were
+	 */
+	async renderPreview(pageEntry, str, { engineOverride } = {}) {
+		let tr = new TemplateRender(this.inputPath, this.eleventyConfig);
+		tr.extensionMap = this.extensionMap;
+		await tr.init();
+		let override = engineOverride ?? this.getEngineOverride(pageEntry.data);
+		if (override !== undefined) {
+			await tr.setEngineOverride(override);
+		}
+
+		let url = pageEntry.data.page?.url;
+		let bundles = this.#getPageBundles(url).map(({ manager, buckets }) => [
+			manager,
+			buckets &&
+				Object.fromEntries(Object.entries(buckets).map(([bucket, set]) => [bucket, new Set(set)])),
+		]);
+		try {
+			let fn = await tr.getCompiledTemplate(str);
+			let html = await fn(pageEntry.data);
+			// In a document, for transforms that look for one
+			let transformed = await this.runTransforms(
+				`<!doctype html><html><head></head><body>${html}</body></html>`,
+				pageEntry,
+			);
+			let body = String(transformed).match(/<body[^>]*>([\s\S]*)<\/body>/i);
+			return body ? body[1] : String(transformed);
+		} finally {
+			for (let [manager, pages] of bundles) {
+				if (!manager.pages || url === undefined) {
+					continue;
+				}
+				if (pages) {
+					manager.pages[url] = pages;
+				} else {
+					delete manager.pages[url];
+				}
+			}
+		}
+	}
+
+	// Each bundle manager, with the code the page at `url` added to it by bucket
+	#getPageBundles(url) {
+		return Object.entries(this.eleventyConfig.userConfig.getBundleManagers?.() ?? {}).map(
+			([name, manager]) => ({ name, manager, buckets: manager.pages?.[url] }),
+		);
 	}
 
 	async runTransforms(str, pageEntry) {
@@ -1015,13 +1081,6 @@ class Template extends TemplateContent {
 			data.page.url = href;
 			data.page.outputPath = path;
 		}
-
-		if (this.dataCascade) {
-			data.page.mapUrl =
-				this.eleventyConfig.directories.getOutputPathRelativeToOutputDirectory(
-					data.page.outputPath,
-				) + ".map";
-		}
 	}
 
 	// Computed data consuming collections!
@@ -1106,6 +1165,8 @@ class Template extends TemplateContent {
 		if (!Pagination.hasPagination(data)) {
 			await this.addComputedData(data);
 
+			this.mergeDataCascadeLocations(data);
+
 			let obj = {
 				template: this, // not on the docs but folks are relying on it
 				rawInput,
@@ -1144,6 +1205,8 @@ class Template extends TemplateContent {
 					computedData: this.computedData,
 					data,
 				});
+
+				pageEntry.template.mergeDataCascadeLocations(pageEntry.data);
 
 				let obj = {
 					template: pageEntry.template, // not on the docs but folks are relying on it
@@ -1269,10 +1332,59 @@ class Template extends TemplateContent {
 			content = pageEntry.templateContent;
 		}
 
+		let cache = this.#getTransformCache(pageEntry, content);
+		if (cache) {
+			let cached = cache.instance.getPage(pageEntry.outputPath, cache.hash);
+			if (cached) {
+				return cached.content;
+			}
+		}
+
 		await this.runLinters(content, pageEntry);
 
 		content = await this.runTransforms(content, pageEntry);
+
+		cache?.instance.setPage(pageEntry.outputPath, cache.hash, content);
 		return content;
+	}
+
+	// Watch/serve only (set by Core), and reset when files outside of templates and data change
+	#getTransformCache(pageEntry, content) {
+		let instance = this.eleventyConfig.isWatchOrServe()
+			? this.eleventyConfig.transformCache
+			: undefined;
+		if (!instance || !instance.isCacheable(pageEntry.outputPath, content)) {
+			return;
+		}
+
+		let url = pageEntry.data.page?.url;
+		// Bundle plugin transforms output the code a page added, which isn’t in its content
+		let bundles = {};
+		for (let { name, buckets } of this.#getPageBundles(url)) {
+			if (buckets) {
+				bundles[name] = Object.entries(buckets).map(([bucket, code]) => [bucket, Array.from(code)]);
+			}
+		}
+
+		return {
+			instance,
+			hash: instance.getHash(content, { url, inputPath: this.inputPath, bundles }),
+		};
+	}
+
+	static async renderPageEntryDataLocations(pageEntry) {
+		if (!pageEntry.template.dataCascade || !wantsDataMaps(pageEntry.template.config)) {
+			return;
+		}
+
+		let template = pageEntry.template;
+		// @cachedproperty
+		if (!template.#dataMapPromise) {
+			template.#dataMapPromise = renderDataMap(template, pageEntry, (content) =>
+				template.#getTransformCache(pageEntry, content),
+			);
+		}
+		return template.#dataMapPromise;
 	}
 
 	// This could be `static`
@@ -1323,9 +1435,11 @@ class Template extends TemplateContent {
 			}
 
 			let content;
+			let contentMap;
 			if (page.template.isRenderable()) {
 				// this reuses page.templateContent, it doesn’t render it
 				content = await page.template.renderPageEntry(page);
+				contentMap = await Template.renderPageEntryDataLocations(page);
 			}
 
 			if (to === "json") {
@@ -1349,6 +1463,10 @@ class Template extends TemplateContent {
 			// compile returned undefined
 			if (content !== undefined) {
 				ret.push(this._write(page, content));
+			}
+
+			if (contentMap !== undefined && page.url) {
+				ret.push(emitDataMap(this.config.events, page, contentMap));
 			}
 		}
 

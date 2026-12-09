@@ -17,6 +17,8 @@ import PathPrefixer from "./Util/PathPrefixer.js";
 import PathNormalizer from "./Util/PathNormalizer.js";
 import { isGlobMatch, isDynamicPattern } from "./Util/GlobMatcher.js";
 import { OutputHashes } from "./Util/OutputHashes.js";
+import { TransformCache } from "./Util/TransformCache.js";
+import { SIDECAR_SUFFIX } from "./Data/Editable.js";
 
 const debug = createDebug("Core");
 
@@ -34,6 +36,8 @@ export default class Core extends CoreFs {
 
 	/** @type {OutputHashes} */
 	#outputHashes = new OutputHashes();
+	/** @type {TransformCache} */
+	#transformCache = new TransformCache();
 	/** @type {Set<string>|undefined} JavaScript modules used by configuration or data files */
 	#nonTemplateJavaScriptDependencies;
 
@@ -65,6 +69,7 @@ export default class Core extends CoreFs {
 
 		// Used by templates to detect changed output in watch/serve
 		this.eleventyConfig.outputHashes = this.#outputHashes;
+		this.eleventyConfig.transformCache = this.#transformCache;
 
 		/** @type {object} */
 		this.watchTargets = new WatchTargets(this.eleventyConfig);
@@ -75,6 +80,7 @@ export default class Core extends CoreFs {
 		await super.resetConfig();
 
 		this.#outputHashes.reset();
+		this.#transformCache.reset();
 
 		// TODO set this.eleventyServe with this.getChokidarConfig()
 		if (checkPassthroughCopyBehavior(this.config, this.runMode)) {
@@ -199,6 +205,119 @@ export default class Core extends CoreFs {
 		});
 	}
 
+	// Transforms can read files outside of a page’s content (e.g. images), so only templates and data files keep their output
+	#canReuseTransforms(queue) {
+		let extensionMap = this.eleventyFiles.extensionMap;
+		let templateData = this.eleventyFiles.templateData;
+		let dataFileGlobs = [
+			...this.eleventyFiles.getGlobWatcherTemplateDataFiles(),
+			// The data directory can be outside of the input directory
+			...templateData.getGlobalDataGlob(),
+			...(templateData.sidecars.isEnabled()
+				? [templateData._getGlobalDataGlobByExtension(SIDECAR_SUFFIX.slice(1))]
+				: []),
+		].map((glob) => TemplatePath.stripLeadingDotSlash(glob));
+		return queue.every(
+			(path) => extensionMap.isFullTemplateFilePath(path) || isGlobMatch(path, dataFileGlobs),
+		);
+	}
+
+	/* Awaits `buildawesome.reload` listeners after each reload, with `clients`: how many pages the dev server can reach.
+	 * A staged build waits on them before its secondary stage
+	 */
+	async #sendReload(event) {
+		await this.eleventyServe.reload(event);
+		await this.config.events.emit("buildawesome.reload", {
+			...event,
+			clients: this.eleventyServe.clientCount,
+		});
+	}
+
+	/* Tells the dev server what a build changed. A staged build reloads twice with the same `buildId`, its `build.stage`
+	 * `primary` (the directly changed templates) then `secondary`
+	 */
+	async #reload(queue, passthroughCopyResults, templateResults, stage) {
+		// Is a CSS input file and is not in the includes folder
+		// TODO check output path file extension of this template (not input path)
+		// TODO add additional API for this, maybe a config callback?
+		let onlyCssChanges = this.watchQueue.hasAllQueueFiles((path) => {
+			return (
+				path.endsWith(".css") &&
+				// TODO how to make this work with relative includes?
+				!TemplatePath.startsWithSubPath(path, this.eleventyFiles.getIncludesDir())
+			);
+		});
+
+		// Maps passthrough copy files to output URLs for CSS live reload (and full reloads for other changed files)
+		let stylesheetUrls = new Set();
+		let passthroughUrls = new Set();
+		for (let entry of passthroughCopyResults) {
+			for (let filepath in entry.map) {
+				let src = TemplatePath.normalize(filepath);
+				let dest = TemplatePath.stripLeadingSubPath(entry.map[filepath], this.outputDir);
+
+				for (let queuedPath of queue) {
+					let changedPath = TemplatePath.normalize(queuedPath);
+					let url;
+					if (changedPath === src) {
+						url = "/" + dest;
+					} else if (changedPath.startsWith(`${src}/`)) {
+						// Emulated passthrough copy maps whole directories
+						url = "/" + TemplatePath.join(dest, changedPath.slice(src.length + 1));
+					} else {
+						continue;
+					}
+
+					if (changedPath.endsWith(".css")) {
+						stylesheetUrls.add(url);
+					} else {
+						passthroughUrls.add(url);
+					}
+				}
+			}
+		}
+
+		// `addWatchTarget` files can change output Eleventy doesn’t track (e.g. a bundler in `eleventy.before`), unless a template declared them via `addDependencies`
+		let uses = this.eleventyConfig.usesGraph;
+		let isOutputsTracked =
+			this.eleventyConfig.isWatchOrServe() &&
+			!queue.some((path) => this.#isAdditionalWatchTarget(path) && !uses.hasDependants(path));
+
+		let normalizedPathPrefix = PathPrefixer.normalizePathPrefix(this.config.pathPrefix);
+		let matchingTemplates = templateResults
+			.flat()
+			// Only send templates whose output changed since the previous build
+			.filter((entry) => Boolean(entry) && (!isOutputsTracked || entry.changed !== false))
+			// only `url`, `inputPath`, and `content` are used: https://github.com/11ty/eleventy-dev-server/blob/1c658605f75224fdc76f68aebe7a412eeb4f1bc9/client/reload-client.js#L140
+			// Copies without `rawInput` (Issue #3481): a staged build still passes the originals to `buildawesome.after`
+			.map(({ rawInput, ...entry }) => ({
+				...entry,
+				url: PathPrefixer.joinUrlParts(normalizedPathPrefix, entry.url),
+			}));
+
+		await this.#sendReload({
+			buildId: this.buildId,
+			files: queue,
+			subtype: onlyCssChanges ? "css" : undefined,
+			build: {
+				...(stage ? { stage } : {}),
+				stylesheets: Array.from(stylesheetUrls),
+				passthrough: Array.from(passthroughUrls),
+				templates: matchingTemplates,
+				// Signals that `templates` is filtered by changed output (not by `files`)
+				outputs: isOutputsTracked,
+			},
+		});
+	}
+
+	async onPrimaryStage({ passthroughCopy, templates }) {
+		try {
+			await this.#reload(this.watchQueue.getActiveQueue(), passthroughCopy, templates, "primary");
+		} catch (error) {
+			this.eleventyServe.sendError({ error });
+		}
+	}
+
 	async #rewatch() {
 		if (this.watchQueue.isBuildRunning()) {
 			// this.logger.forceLog("Waiting for previous build to finish…");
@@ -239,6 +358,10 @@ export default class Core extends CoreFs {
 		await this.restart();
 		await this.init({ viaConfigReset: isResetConfig });
 
+		if (!this.#canReuseTransforms(queue)) {
+			this.#transformCache.reset();
+		}
+
 		try {
 			// A configuration reset can change anything (e.g. new passthrough copy)
 			let [passthroughCopyResults, templateResults] = await this.executeBuild("fs", {
@@ -262,76 +385,11 @@ export default class Core extends CoreFs {
 			let newWatchTargets = this.watchTargets.getNewTargetsSinceLastReset();
 			this.watcher.watchTargets(newWatchTargets);
 
-			// Is a CSS input file and is not in the includes folder
-			// TODO check output path file extension of this template (not input path)
-			// TODO add additional API for this, maybe a config callback?
-			let onlyCssChanges = this.watchQueue.hasAllQueueFiles((path) => {
-				return (
-					path.endsWith(".css") &&
-					// TODO how to make this work with relative includes?
-					!TemplatePath.startsWithSubPath(path, this.eleventyFiles.getIncludesDir())
-				);
-			});
-
-			// Maps passthrough copy files to output URLs for CSS live reload (and full reloads for other changed files)
-			let stylesheetUrls = new Set();
-			let passthroughUrls = new Set();
-			for (let entry of passthroughCopyResults) {
-				for (let filepath in entry.map) {
-					let src = TemplatePath.normalize(filepath);
-					let dest = TemplatePath.stripLeadingSubPath(entry.map[filepath], this.outputDir);
-
-					for (let queuedPath of queue) {
-						let changedPath = TemplatePath.normalize(queuedPath);
-						let url;
-						if (changedPath === src) {
-							url = "/" + dest;
-						} else if (changedPath.startsWith(`${src}/`)) {
-							// Emulated passthrough copy maps whole directories
-							url = "/" + TemplatePath.join(dest, changedPath.slice(src.length + 1));
-						} else {
-							continue;
-						}
-
-						if (changedPath.endsWith(".css")) {
-							stylesheetUrls.add(url);
-						} else {
-							passthroughUrls.add(url);
-						}
-					}
-				}
+			if (this.secondOrderResults) {
+				await this.#reload(queue, [], this.secondOrderResults, "secondary");
+			} else {
+				await this.#reload(queue, passthroughCopyResults, templateResults);
 			}
-
-			// `addWatchTarget` files can change output Eleventy doesn’t track (e.g. a bundler in `eleventy.before`), unless a template declared them via `addDependencies`
-			let uses = this.eleventyConfig.usesGraph;
-			let isOutputsTracked =
-				this.eleventyConfig.isWatchOrServe() &&
-				!queue.some((path) => this.#isAdditionalWatchTarget(path) && !uses.hasDependants(path));
-
-			let normalizedPathPrefix = PathPrefixer.normalizePathPrefix(this.config.pathPrefix);
-			let matchingTemplates = templateResults
-				.flat()
-				// Only send templates whose output changed since the previous build
-				.filter((entry) => Boolean(entry) && (!isOutputsTracked || entry.changed !== false))
-				.map((entry) => {
-					// only `url`, `inputPath`, and `content` are used: https://github.com/11ty/eleventy-dev-server/blob/1c658605f75224fdc76f68aebe7a412eeb4f1bc9/client/reload-client.js#L140
-					entry.url = PathPrefixer.joinUrlParts(normalizedPathPrefix, entry.url);
-					delete entry.rawInput; // Issue #3481
-					return entry;
-				});
-
-			await this.eleventyServe.reload({
-				buildId: this.buildId,
-				files: queue,
-				subtype: onlyCssChanges ? "css" : undefined,
-				build: {
-					stylesheets: Array.from(stylesheetUrls),
-					passthrough: Array.from(passthroughUrls),
-					templates: matchingTemplates,
-					// Signals that `templates` is filtered by changed output (not by `files`)
-					outputs: isOutputsTracked,
-				},
-			});
 		} catch (error) {
 			this.eleventyServe.sendError({
 				error,
@@ -591,7 +649,7 @@ export default class Core extends CoreFs {
 			await this.write();
 
 			// Refresh pages opened while the initial build was running (no-op without a server)
-			await this.eleventyServe.reload({ buildId: this.buildId });
+			await this.#sendReload({ buildId: this.buildId });
 		} catch (error) {
 			// Already logged by `write()`; keep the server and watcher running so a fix triggers a rebuild, like `#rewatch`.
 			this.eleventyServe.sendError({ error });
