@@ -135,7 +135,7 @@
 		"@11ty/gray-matter": "^3.0.0",
 		"@11ty/lodash-custom": "^5.0.0",
 		"@11ty/node-version-check": "^1.0.1",
-		"@11ty/nunjucks": "^4.0.0-alpha.4",
+		"@11ty/nunjucks": "^4.0.0-alpha.5",
 		"@11ty/parse-date-strings": "^2.0.6",
 		"@11ty/posthtml": "^1.0.0",
 		"@11ty/posthtml-match-selector": "^1.1.0",
