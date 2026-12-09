@@ -946,6 +946,7 @@ test("Clone the template", async (t) => {
   t.assert.strictEqual(await tmpl.getOutputPath(data), "./dist/default/index.html");
   t.assert.strictEqual(await cloned.getOutputPath(clonedData), "./dist/default/index.html");
   t.assert.strictEqual(cloned.extensionMap, tmpl.extensionMap);
+  t.assert.strictEqual(cloned.templateRender, tmpl.templateRender);
 });
 
 test("getRenderedData() has all the page variables", async (t) => {

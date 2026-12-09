@@ -175,6 +175,13 @@ class TemplateContent {
 		return this.#templateRender;
 	}
 
+	// Used by `Template->clone()` so paginated clones reuse the parent’s initialized render.
+	cloneWith(target) {
+		target.#templateRender = this.#templateRender;
+		target.#initializedFor = this.#initializedFor;
+		target.#renderPreprocessorEngine = this.#renderPreprocessorEngine;
+	}
+
 	// For monkey patchers
 	get frontMatter() {
 		if (this.frontMatterOverride) {

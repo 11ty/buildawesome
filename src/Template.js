@@ -1355,7 +1355,7 @@ class Template extends TemplateContent {
 		return Promise.all(ret);
 	}
 
-	async clone() {
+	clone() {
 		let tmpl;
 		Template.#isCloning = true;
 		try {
@@ -1369,13 +1369,15 @@ class Template extends TemplateContent {
 			Template.#isCloning = false;
 		}
 
-		tmpl.logger = this.logger;
+		// Own fields, including caches like `_frontMatterDataCache`.
+		Object.assign(tmpl, this);
 
-		// preserves caches too, e.g. _frontMatterDataCache
-		// Does not yet include .computedData
-		for (let key in this) {
-			tmpl[key] = this[key];
-		}
+		// Data, preprocessor and render caches stay per clone.
+		tmpl.logger = this.logger;
+		tmpl.#stats = this.#stats;
+		tmpl.#fsManager = this.#fsManager;
+		tmpl.#preprocessors = this.#preprocessors;
+		this.cloneWith(tmpl);
 
 		return tmpl;
 	}
