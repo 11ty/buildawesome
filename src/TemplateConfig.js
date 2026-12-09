@@ -55,11 +55,10 @@ class TemplateConfig {
 	#usesGraph;
 	#queryRegistry = new TemplateQueryRegistry();
 	#activeConfigPath;
+	/** @type {string|undefined} */
+	#pathPrefixOverride;
 
 	constructor(customRootConfig, projectConfigPath) {
-		/** @type {object} */
-		this.overrides = {};
-
 		// Internal synchronous events, scoped to this instance (not cleared on config reset).
 		this.eventBus = new EventEmitter();
 
@@ -177,7 +176,7 @@ class TemplateConfig {
 
 	shouldSpiderJavaScriptDependencies() {
 		// not for a standard build
-		return this.isWatchOrServe() && this.userConfig.watchJavaScriptDependencies;
+		return this.isWatchOrServe() && this.getConfig().watchJavaScriptDependencies;
 	}
 
 	/**
@@ -232,15 +231,6 @@ class TemplateConfig {
 
 		// Clear the compile cache
 		this.eventBus.emit("buildawesome.compilecachereset");
-	}
-
-	/**
-	 * Resets the configuration while in watch mode.
-	 *
-	 * @todo Add implementation.
-	 */
-	resetOnWatch() {
-		// nothing yet
 	}
 
 	hasInitialized() {
@@ -316,7 +306,7 @@ class TemplateConfig {
 	setPathPrefix(pathPrefix) {
 		if (pathPrefix && pathPrefix !== "/") {
 			debug("Setting pathPrefix to %o", pathPrefix);
-			this.overrides.pathPrefix = pathPrefix;
+			this.#pathPrefixOverride = pathPrefix;
 			this.userConfig.pathPrefix = pathPrefix;
 		}
 	}
@@ -327,8 +317,8 @@ class TemplateConfig {
 	 *  @returns {String} - The path prefix string
 	 */
 	getPathPrefix() {
-		if (this.overrides.pathPrefix) {
-			return this.overrides.pathPrefix;
+		if (this.#pathPrefixOverride) {
+			return this.#pathPrefixOverride;
 		}
 
 		if (!this.hasConfigMerged) {
@@ -518,31 +508,11 @@ class TemplateConfig {
 			);
 		}
 
-		// `templateFormatsAdded` is additive via `addTemplateFormats`
-		if (this.userConfig?.templateFormatsAdded) {
-			this.templateFormats.addViaConfig(this.userConfig.templateFormatsAdded);
-		}
-
-		// prefer Configuration API methods over return object
-		if (this.userConfig?.htmlTemplateEngine !== undefined) {
-			localConfig.htmlTemplateEngine = this.userConfig?.htmlTemplateEngine;
-		}
-
-		// prefer Configuration API methods over return object
-		if (this.userConfig?.markdownTemplateEngine !== undefined) {
-			localConfig.markdownTemplateEngine = this.userConfig?.markdownTemplateEngine;
-		}
-
 		let mergedConfig = Merge({}, this.rootConfig, localConfig);
 
-		// Setup a few properties for plugins:
-
-		// Set frozen templateFormats
-		mergedConfig.templateFormats = Object.freeze(this.templateFormats.getTemplateFormats());
-
 		// Setup pathPrefix set via command line for plugin consumption
-		if (this.overrides.pathPrefix) {
-			mergedConfig.pathPrefix = this.overrides.pathPrefix;
+		if (this.#pathPrefixOverride) {
+			mergedConfig.pathPrefix = this.#pathPrefixOverride;
 		}
 
 		// Returning a falsy value (e.g. "") from user config should reset to the default value.
@@ -567,11 +537,9 @@ class TemplateConfig {
 		await this.processPlugins(mergedConfig);
 		pluginsBench.after();
 
-		// Template formats added via plugins
-		if (this.userConfig?.templateFormatsAdded) {
-			this.templateFormats.addViaConfig(this.userConfig.templateFormatsAdded);
-			mergedConfig.templateFormats = Object.freeze(this.templateFormats.getTemplateFormats());
-		}
+		// `addTemplateFormats` is additive (includes calls from plugins)
+		this.templateFormats.addViaConfig(this.userConfig.templateFormatsAdded);
+		mergedConfig.templateFormats = Object.freeze(this.templateFormats.getTemplateFormats());
 
 		let eleventyConfigApiMergingObject = this.userConfig.getMergingConfigObject();
 
@@ -581,9 +549,7 @@ class TemplateConfig {
 			);
 		}
 
-		// Overrides are only used by pathPrefix
-		debug("Configuration overrides: %o", this.overrides);
-		Merge(mergedConfig, eleventyConfigApiMergingObject, this.overrides);
+		Merge(mergedConfig, eleventyConfigApiMergingObject);
 
 		debug("Current configuration: %o", mergedConfig);
 
@@ -626,16 +592,6 @@ class TemplateConfig {
 	// `query`/`queryAll` calls from JavaScript front matter
 	get queryRegistry() {
 		return this.#queryRegistry;
-	}
-
-	/**
-	 * @type {GlobalDependencyMap}
-	 */
-	get uses() {
-		if (!this.usesGraph) {
-			throw new Error("The Eleventy Global Dependency Graph has not yet been initialized.");
-		}
-		return this.usesGraph;
 	}
 
 	/**

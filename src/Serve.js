@@ -378,7 +378,7 @@ export default class Serve {
 	// Careful with ignores here: https://github.com/11ty/eleventy/issues/1134
 	// v4.0.0-alpha.11: reuses watchIgnores here to fix #4351
 	#getPassthroughCopyWatchIgnores() {
-		return this.eleventyConfig?.userConfig?.watchIgnores ?? [];
+		return this.eleventyConfig?.config?.watchIgnores ?? [];
 	}
 
 	// when the configuration file changes (but server options *may* not, which would otherwise trigger restart())

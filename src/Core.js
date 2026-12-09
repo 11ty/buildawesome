@@ -132,7 +132,7 @@ export default class Core extends CoreFs {
 
 		// https://www.11ty.dev/docs/watch-serve/#reset-configuration
 		let resetConfigGlobs = WatchTargets.normalizeToGlobs(
-			Array.from(this.eleventyConfig.userConfig.watchTargetsConfigReset),
+			Array.from(this.config.watchTargetsConfigReset),
 		);
 
 		// Changed files are normalized by WatchQueue

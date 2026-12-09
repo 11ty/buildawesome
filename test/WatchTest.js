@@ -2,19 +2,27 @@ import test from "node:test";
 import TemplateConfig from "../src/TemplateConfig.js";
 import { Watch } from "../src/Watch.js";
 
-test("Default chokidar config has no ignores", (t) => {
-  let watch = new Watch(new TemplateConfig());
+async function getConfig(callback) {
+  let config = new TemplateConfig(null, false);
+  callback?.(config.userConfig);
+  await config.init();
+  return config;
+}
+
+test("Default chokidar config has no ignores", async (t) => {
+  let watch = new Watch(await getConfig());
   t.assert.deepStrictEqual(watch.getChokidarConfig().ignored, []);
 });
 
-test("User `ignored` is normalized to an array", (t) => {
-  let config = new TemplateConfig();
+test("User `ignored` is normalized to an array", async (t) => {
   let ignoreFn = () => false;
 
-  config.userConfig.setChokidarConfig({ ignored: "**/*.log" });
+  let config = await getConfig((userConfig) => userConfig.setChokidarConfig({ ignored: "**/*.log" }));
   t.assert.deepStrictEqual(new Watch(config).getChokidarConfig().ignored, ["**/*.log"]);
 
-  config.userConfig.setChokidarConfig({ ignored: [/\.tmp$/, ignoreFn] });
+  config = await getConfig((userConfig) =>
+    userConfig.setChokidarConfig({ ignored: [/\.tmp$/, ignoreFn] }),
+  );
   t.assert.deepStrictEqual(new Watch(config).getChokidarConfig().ignored, [/\.tmp$/, ignoreFn]);
 });
 
@@ -24,7 +32,7 @@ test("watchTargets accepts a Set", (t) => {
 });
 
 test("reset keeps listeners on the new watcher", async (t) => {
-  let watch = new Watch(new TemplateConfig());
+  let watch = new Watch(await getConfig());
   await watch.start();
   t.after(() => watch.close());
 

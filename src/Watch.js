@@ -30,7 +30,7 @@ export class Watch {
 					pollInterval: 25,
 				},
 			},
-			this.templateConfig.userConfig.chokidarConfig,
+			this.templateConfig.getConfig().chokidarConfig,
 		);
 
 		// globs, paths, RegExps, or functions

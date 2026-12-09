@@ -114,8 +114,9 @@ export default class JavaScript extends TemplateEngine {
 		let mod;
 		let relativeInputPath =
 			this.eleventyConfig.directories.getInputPathRelativeToInputDirectory(inputPath);
-		if (this.eleventyConfig.userConfig.isVirtualTemplate(relativeInputPath)) {
-			mod = this.eleventyConfig.userConfig.virtualTemplates[relativeInputPath].content;
+		let virtualTemplate = this.config.virtualTemplates[relativeInputPath];
+		if (virtualTemplate) {
+			mod = virtualTemplate.content;
 		} else {
 			let isEsm = this.eleventyConfig.getIsProjectUsingEsm();
 			let cacheBust = !this.cacheable || !this.config.useTemplateCache;
@@ -239,7 +240,7 @@ export default class JavaScript extends TemplateEngine {
 	#isVirtualTemplateContent(str, inputPath) {
 		let relativeInputPath =
 			this.eleventyConfig.directories.getInputPathRelativeToInputDirectory(inputPath);
-		return this.eleventyConfig.userConfig.virtualTemplates[relativeInputPath]?.content === str;
+		return this.config.virtualTemplates[relativeInputPath]?.content === str;
 	}
 
 	async compile(str, inputPath) {

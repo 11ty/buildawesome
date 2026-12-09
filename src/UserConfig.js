@@ -65,45 +65,156 @@ export default class UserConfig {
 	#pluginExecution = false;
 	/** @type {boolean} */
 	#quietModeLocked = false;
-	/** @type {number|undefined} */
-	#uniqueId;
 	/** @type {number} */
-	#concurrency = 4;
+	#uniqueId = Math.random();
+	/** @type {number} */
+	#concurrency;
 	// Nested addPlugin calls execute immediately and never land in `this.plugins`.
 	/** @type {Set<string>} */
-	#executedPluginNames = new Set();
-	#experimentalFlags = [];
+	#executedPluginNames;
+	/** @type {Array<string>} */
+	#experimentalFlags;
+
+	// Set by TemplateConfig, kept across `reset()`
+	/** @type {Record<string, any>} */
+	directories = {};
+	/** @type {any} */
+	logger;
+	/** @type {string|undefined} */
+	dir;
+	/** @type {string|undefined} */
+	pathPrefix;
+	/** @type {((filePath: string) => boolean)|undefined} */
+	exists;
+
+	// Assigned in `reset()`
+	/** @type {string|undefined} */
+	markdownTemplateEngine;
+	/** @type {string|undefined} */
+	htmlTemplateEngine;
+	/** @type {EventEmitter} */
+	events;
+	/** @type {BenchmarkManager} */
+	benchmarkManager;
+	/** @type {Record<string, any>} */
+	benchmarks;
+	/** @type {Record<string, any>} */
+	directoryAssignments;
+	/** @type {string|undefined} */
+	directoriesRelativeTo;
+	/** @type {Record<string, any>} */
+	collections;
+	/** @type {Record<string, any>} */
+	collectionOptions;
+	/** @type {Record<string, any>} */
+	precompiledCollections;
+	/** @type {Record<string, boolean>} */
+	features;
+	/** @type {any} */
+	templateFormats;
+	/** @type {Array<any>} */
+	templateFormatsAdded;
+	/** @type {Record<string, any>} */
+	universal;
+	/** @type {Record<string, any>} */
+	liquid;
+	/** @type {Record<string, any>} */
+	nunjucks;
+	/** @type {Record<string, any>} */
+	javascript;
+	/** @type {any} */
+	markdownHighlighter;
+	/** @type {Record<string, any>} */
+	libraryOverrides;
+	/** @type {Record<string, any>} */
+	passthroughCopies;
+	/** @type {Set<any>} */
+	passthroughCopiesHtmlRelative;
+	/** @type {Record<string, any>} */
+	passthroughCopyOptions;
+	/** @type {Record<string, any>} */
+	layoutAliases;
+	/** @type {boolean} */
+	layoutResolution;
+	/** @type {Record<string, any>} */
+	linters;
+	/** @type {Record<string, any>} */
+	transforms;
+	/** @type {Record<string, any>} */
+	preprocessors;
+	/** @type {string} */
+	activeNamespace;
+	/** @type {boolean} */
+	dynamicPermalinks;
+	/** @type {boolean} */
+	permalinkCollapseMatchingFolder;
+	/** @type {boolean} */
+	useGitIgnore;
+	/** @type {Set<string>} */
+	ignores;
+	/** @type {Set<string>} */
+	watchIgnores;
+	/** @type {Set<any>} */
+	extensionMap;
+	/** @type {Record<string, any>} */
+	extensionMapClasses;
+	/** @type {Record<string, any>} */
+	extensionConflictMap;
+	/** @type {boolean} */
+	watchJavaScriptDependencies;
+	/** @type {Array<any>} */
+	additionalWatchTargets;
+	/** @type {Set<any>} */
+	watchTargetsConfigReset;
+	/** @type {Record<string, any>} */
+	serverOptions;
+	/** @type {Record<string, any>} */
+	globalData;
+	/** @type {Record<string, any>} */
+	chokidarConfig;
+	/** @type {number} */
+	watchThrottleWaitTime;
+	/** @type {Map<string, any>} */
+	dataExtensions;
+	/** @type {boolean} */
+	quietMode;
+	/** @type {Array<any>} */
+	plugins;
+	/** @type {boolean} */
+	useTemplateCache;
+	/** @type {Set<any>} */
+	dataFilterSelectors;
+	/** @type {Record<string, any>} */
+	libraryAmendments;
+	/** @type {string} */
+	serverPassthroughCopyBehavior;
+	/** @type {boolean} */
+	skipUnchangedWrites;
+	/** @type {Array<Function>} */
+	urlTransforms;
+	/** @type {any} */
+	dataFileSuffixesOverride;
+	/** @type {any} */
+	dataFileDirBaseNameOverride;
+	/** @type {{template?: Array<string>, directory?: Array<string>} | undefined} */
+	dataFileNames;
+	/** @type {Record<string, any>} */
+	frontMatterParsingOptions;
+	/** @type {Record<string, any>} */
+	virtualTemplates;
+	/** @type {boolean} */
+	freezeReservedData;
+	/** @type {boolean} */
+	freezeGlobalData;
+	/** @type {Set<Function>} */
+	customDateParsingCallbacks;
+	/** @type {{ zone: any, toDate(wallDate: any): any } | undefined} */
+	dateTimeZone;
+	/** @type {Record<string, any>} */
+	errorReporting;
 
 	constructor() {
-		// These are completely unnecessary lines to satisfy TypeScript
-		this.plugins = [];
-		this.templateFormatsAdded = [];
-		this.additionalWatchTargets = [];
-		this.watchTargetsConfigReset = new Set();
-		this.extensionMap = new Set();
-		this.extensionMapClasses = {};
-		this.dataExtensions = new Map();
-		this.urlTransforms = [];
-		this.customDateParsingCallbacks = new Set();
-		this.dateTimeZone = undefined;
-		this.ignores = new Set();
-		this.events = new EventEmitter();
-
-		/** @type {Record<string, any>} */
-		this.directories = {};
-		/** @type {any} */
-		this.logger = undefined;
-		/** @type {string|undefined} */
-		this.dir = undefined;
-		/** @type {string|undefined} */
-		this.pathPrefix = undefined;
-		/** @type {Record<string, any>} */
-		this.errorReporting = {};
-		/** @type {Record<string, boolean>} */
-		this.features = { collections: true };
-
 		this.reset();
-		this.#uniqueId = Math.random();
 	}
 
 	// Internally used in TemplateContent for cache keys
@@ -114,42 +225,33 @@ export default class UserConfig {
 	reset() {
 		debug("Resetting EleventyConfig to initial values.");
 
-		/** @type {EventEmitter} */
 		this.events = new EventEmitter();
 		this.events.setMaxListeners(25); // defaults to 10
 
-		/** @type {BenchmarkManager} */
 		this.benchmarkManager = new BenchmarkManager();
 
-		/** @type {Record<string, any>} */
 		this.benchmarks = {
-			/** @type {import('./Benchmark/BenchmarkGroup.js').default} */
 			config: this.benchmarkManager.get("Configuration"),
-			/** @type {import('./Benchmark/BenchmarkGroup.js').default} */
 			aggregate: this.benchmarkManager.get("Aggregate"),
 		};
 
-		/** @type {Record<string, any>} */
 		this.directoryAssignments = {};
 		this.directoriesRelativeTo = undefined;
-		/** @type {Record<string, any>} */
 		this.collections = {};
-		/** @type {Record<string, any>} */
 		this.collectionOptions = {};
-		/** @type {Record<string, any>} */
 		this.precompiledCollections = {};
 		this.features = { collections: true };
 		this.templateFormats = undefined;
+		this.markdownTemplateEngine = undefined;
+		this.htmlTemplateEngine = undefined;
 		this.templateFormatsAdded = [];
 
-		/** @type {Record<string, any>} */
 		this.universal = {
 			filters: {},
 			shortcodes: {},
 			pairedShortcodes: {},
 		};
 
-		/** @type {Record<string, any>} */
 		this.liquid = {
 			options: {},
 			tags: {},
@@ -159,7 +261,6 @@ export default class UserConfig {
 			parameterParsing: "builtin", // or legacy (Breaking: default swapped in v4.0.0)
 		};
 
-		/** @type {Record<string, any>} */
 		this.nunjucks = {
 			// `dev: true` gives us better error messaging
 			environmentOptions: { dev: true },
@@ -175,7 +276,6 @@ export default class UserConfig {
 			asyncPairedShortcodes: {},
 		};
 
-		/** @type {Record<string, any>} */
 		this.javascript = {
 			functions: {},
 			filters: {},
@@ -185,23 +285,17 @@ export default class UserConfig {
 
 		this.markdownHighlighter = null;
 
-		/** @type {Record<string, any>} */
 		this.libraryOverrides = {};
 
-		/** @type {Record<string, any>} */
 		this.passthroughCopies = {};
 		this.passthroughCopiesHtmlRelative = new Set();
 		this.passthroughCopyOptions = {};
 
-		/** @type {Record<string, any>} */
 		this.layoutAliases = {};
 		this.layoutResolution = true; // extension-less layout files
 
-		/** @type {Record<string, any>} */
 		this.linters = {};
-		/** @type {Record<string, any>} */
 		this.transforms = {};
-		/** @type {Record<string, any>} */
 		this.preprocessors = {};
 
 		this.activeNamespace = "";
@@ -218,16 +312,12 @@ export default class UserConfig {
 
 		this.extensionMap = new Set();
 		this.extensionMapClasses = {};
-		/** @type {Record<string, any>} */
 		this.extensionConflictMap = {};
 		this.watchJavaScriptDependencies = true;
 		this.additionalWatchTargets = [];
 		this.watchTargetsConfigReset = new Set();
-		/** @type {Record<string, any>} */
 		this.serverOptions = {};
-		/** @type {Record<string, any>} */
 		this.globalData = {};
-		/** @type {Record<string, any>} */
 		this.chokidarConfig = {};
 		this.watchThrottleWaitTime = 100; //ms
 
@@ -242,7 +332,6 @@ export default class UserConfig {
 		this.useTemplateCache = true;
 		this.dataFilterSelectors = new Set();
 
-		/** @type {Record<string, any>} */
 		this.libraryAmendments = {};
 		this.serverPassthroughCopyBehavior = "copy"; // or "passthrough"
 		this.skipUnchangedWrites = true;
@@ -251,24 +340,21 @@ export default class UserConfig {
 		// Defaults in `defaultConfig.js`
 		this.dataFileSuffixesOverride = false;
 		this.dataFileDirBaseNameOverride = false;
-		/** @type {{template?: Array<string>, directory?: Array<string>} | undefined} */
 		this.dataFileNames = undefined;
 
-		/** @type {Record<string, any>} */
 		// Moved into TemplateContent->getFrontMatterParsingOptions
 		this.frontMatterParsingOptions = {};
 
-		/** @type {Record<string, any>} */
 		this.virtualTemplates = {};
 		this.freezeReservedData = true;
 		this.freezeGlobalData = true;
 		this.customDateParsingCallbacks = new Set();
 		this.dateTimeZone = undefined;
 
-		/** @type {Record<string, any>} */
 		this.errorReporting = {};
 
 		this.#concurrency = 4;
+		this.#experimentalFlags = [];
 	}
 
 	// compatibleRange is optional in 2.0.0-beta.2
@@ -1510,7 +1596,8 @@ export default class UserConfig {
 			serverPassthroughCopyBehavior: this.serverPassthroughCopyBehavior,
 			skipUnchangedWrites: this.skipUnchangedWrites,
 			urlTransforms: this.urlTransforms,
-			virtualTemplates: this.virtualTemplates,
+			// Frozen so `Merge` keeps it as is (a deep copy drops `override:` prefixes in template data)
+			virtualTemplates: Object.freeze({ ...this.virtualTemplates }),
 			// `directories` and `directoryAssignments` are merged manually prior to plugin processing
 			freezeReservedData: this.freezeReservedData,
 			freezeGlobalData: this.freezeGlobalData,
@@ -1533,7 +1620,14 @@ export default class UserConfig {
 			obj.dataFileNames = this.dataFileNames;
 		}
 
-		// htmlTemplateEngine and markdownTemplateEngine are merged manually in TemplateConfig for config() ordering
+		// Configuration API methods win over the config return object
+		if (this.htmlTemplateEngine !== undefined) {
+			obj.htmlTemplateEngine = this.htmlTemplateEngine;
+		}
+
+		if (this.markdownTemplateEngine !== undefined) {
+			obj.markdownTemplateEngine = this.markdownTemplateEngine;
+		}
 
 		return obj;
 	}

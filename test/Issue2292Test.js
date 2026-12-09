@@ -30,3 +30,15 @@ for (let value of [false, null, ""]) {
 		t.assert.deepStrictEqual(results.map(({ url, content }) => [url, content]), [["/", "none"]]);
 	});
 }
+
+test("#2292 `override:pagination` disables global pagination in a non-JavaScript virtual template", async (t) => {
+	let elev = new Eleventy("test/noop", false, {
+		config($config) {
+			$config.addGlobalData("langs", ["en", "fr"]);
+			$config.addGlobalData("pagination", { data: "langs", size: 1, alias: "lang" });
+			$config.addTemplate("index.njk", "{{ lang or 'none' }}", { "override:pagination": false });
+		},
+	});
+	let results = await elev.toJSON();
+	t.assert.deepStrictEqual(results.map(({ url, content }) => [url, content]), [["/", "none"]]);
+});

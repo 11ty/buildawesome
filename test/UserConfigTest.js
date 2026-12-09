@@ -394,3 +394,16 @@ test("configureFeatures keeps each setter’s validation", (t) => {
     message: /Unknown feature/,
   });
 });
+
+test("reset clears template engines and experimental flags", (t) => {
+  let userCfg = new UserConfig();
+  userCfg.setHtmlTemplateEngine("njk");
+  userCfg.setMarkdownTemplateEngine("njk");
+  userCfg.addExperimentalBehavior("example");
+
+  userCfg.reset();
+
+  t.assert.strictEqual(userCfg.htmlTemplateEngine, undefined);
+  t.assert.strictEqual(userCfg.markdownTemplateEngine, undefined);
+  t.assert.deepStrictEqual(userCfg.getMergingConfigObject().experimentalFlags, []);
+});

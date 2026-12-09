@@ -703,3 +703,16 @@ test("Internal event listeners survive a user config events reset", async (t) =>
     before,
   );
 });
+
+test("Template engines set by plugins apply to the merged config", async (t) => {
+	let templateCfg = new TemplateConfig(null, false);
+	templateCfg.userConfig.setHtmlTemplateEngine("njk");
+	templateCfg.userConfig.addPlugin(function ($config) {
+		$config.setMarkdownTemplateEngine("njk");
+	});
+	await templateCfg.init();
+
+	let cfg = templateCfg.getConfig();
+	t.assert.strictEqual(cfg.htmlTemplateEngine, "njk");
+	t.assert.strictEqual(cfg.markdownTemplateEngine, "njk");
+});
