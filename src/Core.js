@@ -481,8 +481,8 @@ export default class Core extends CoreFs {
 		this.watchTargets.add(this.eleventyFiles.getGlobWatcherFiles());
 		this.watchTargets.add(this.eleventyFiles.getIgnoreFiles());
 
-		// Watch the local project config file
-		this.watchTargets.add(this.eleventyConfig.getActiveConfigPath());
+		// Watch the local project config files
+		this.watchTargets.add(this.eleventyConfig.getActiveConfigPaths());
 
 		// Template and Directory Data Files
 		this.watchTargets.add(this.eleventyFiles.getGlobWatcherTemplateDataFiles());
@@ -584,7 +584,7 @@ export default class Core extends CoreFs {
 
 		// Config file dependencies
 		await this.watchTargets.addDependencies(
-			this.eleventyConfig.getActiveConfigPath(),
+			this.eleventyConfig.getActiveConfigPaths(),
 			filterOutGlobalDataFiles,
 		);
 
@@ -596,7 +596,7 @@ export default class Core extends CoreFs {
 		await this.watchTargets.addDependencies(templateDataFiles);
 
 		let nonTemplateFiles = [
-			this.eleventyConfig.getActiveConfigPath(),
+			...this.eleventyConfig.getActiveConfigPaths(),
 			...(globalDataDeps ?? []),
 			...templateDataFiles,
 		].filter(Boolean);
@@ -748,7 +748,9 @@ Arguments:
        Don’t print all written files (off by default)
 
      --config=filename.js
-       Override the eleventy config file path (default: \`buildawesome.config.js\`)
+       Change the config file path (default: \`auto\`, first of \`buildawesome.config.js\`, \`eleventy.config.js\`… found).
+     --config=auto --config=myplugin.js
+       Supports multiple to add additional files (plugins) to run in order.
 
      --pathprefix='/'
        Change all url template filters to use this subdirectory.

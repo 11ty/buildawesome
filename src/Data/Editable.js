@@ -125,7 +125,7 @@ function fitsDefault(options, value) {
 	return Array.isArray(value) || (value !== null && typeof value !== "object");
 }
 
-// A type the page’s `<buildawesome-data-map>` defines with a `<template data-type>`: named with a hyphen, as custom elements are
+// A type the page’s `<buildawesome-editor>` defines with a `<template data-type>`: named with a hyphen, as custom elements are
 export function isCustomEditableType(type) {
 	return typeof type === "string" && /^[a-z][a-z\d]*(-[a-z\d]+)+$/.test(type);
 }

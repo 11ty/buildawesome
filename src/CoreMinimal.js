@@ -65,7 +65,8 @@ export class CoreMinimal {
 	/** @type {boolean|undefined} */
 	#isEsm;
 	/** @type {string} */
-	#activeConfigurationPath;
+	/** @type {Array<string>} */
+	#activeConfigurationPaths = [];
 	/** @type {object|undefined} */
 	#reporter;
 
@@ -101,7 +102,7 @@ export class CoreMinimal {
 	 * @property {'cli'|'script'=} source
 	 * @property {'build'|'serve'|'watch'=} runMode
 	 * @property {boolean=} dryRun
-	 * @property {string=} configPath
+	 * @property {(string|Array<string>)=} configPath
 	 * @property {string=} pathPrefix
 	 * @property {boolean=} quietMode
 	 * @property {Function=} config
@@ -214,8 +215,8 @@ export class CoreMinimal {
 	}
 
 	/**
-	 * @type {string|undefined}
-	 * @description An override of Eleventy's default config file paths
+	 * @type {string|Array<string>|undefined}
+	 * @description An override of Eleventy's default config file paths, run in order (`auto` for the default one)
 	 * @default undefined
 	 */
 	get configPath() {
@@ -258,8 +259,7 @@ export class CoreMinimal {
 			await this.eleventyConfig.setProjectConfigPath(this.configPath);
 		}
 
-		this.#activeConfigurationPath =
-			this.configPath ?? this.eleventyConfig.getLocalProjectConfigFile();
+		this.#activeConfigurationPaths = this.eleventyConfig.getActiveConfigPaths();
 
 		this.eleventyConfig.setRunMode(this.runMode);
 		this.eleventyConfig.setProjectUsingEsm(this.isEsm);
@@ -524,8 +524,9 @@ Verbose Output: ${this.verboseMode}`;
 			runMode: this.runMode,
 		};
 
-		if (this.#activeConfigurationPath) {
-			values.config = TemplatePath.absolutePath(this.#activeConfigurationPath);
+		// The first config file, the project's own where `auto` comes first
+		if (this.#activeConfigurationPaths.length > 0) {
+			values.config = TemplatePath.absolutePath(this.#activeConfigurationPaths[0]);
 		}
 
 		// Fixed: instead of configuration directory, explicit root or working directory
@@ -1106,9 +1107,10 @@ Open an issue: https://github.com/11ty/buildawesome/issues/new`);
 			`in ${chalk.bold(time.toFixed(2))} ${simplePlural(time.toFixed(2), "second", "seconds")}`,
 		);
 
-		let cfgStr = this.#activeConfigurationPath
-			? `, ${TemplatePath.stripLeadingDotSlash(this.#activeConfigurationPath)}`
-			: " no config file";
+		let cfgStr =
+			this.#activeConfigurationPaths.length > 0
+				? `, ${this.#activeConfigurationPaths.map((path) => TemplatePath.stripLeadingDotSlash(path)).join(", ")}`
+				: " no config file";
 		// More than 1 second total, show estimate of per-template time
 		if (time >= 1 && writeCount > 1) {
 			ret.push(

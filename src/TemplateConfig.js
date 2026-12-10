@@ -14,6 +14,17 @@ import { getDisabledCollectionsError } from "./Util/DisabledCollections.js";
 import ProjectTemplateFormats from "./Util/ProjectTemplateFormats.js";
 import { expandEligibleJavaScriptFilePaths } from "./Util/FilePathUtil.js";
 
+// In a list of config paths, stands for the project's config file found by its default names
+const AUTO_CONFIG = "auto";
+
+function getDefaultConfigPaths() {
+	return [
+		...expandEligibleJavaScriptFilePaths("buildawesome.config"),
+		".eleventy.js", // intentionally has never included other JS extensions
+		...expandEligibleJavaScriptFilePaths("eleventy.config"),
+	];
+}
+
 const debug = createDebug("TemplateConfig");
 
 // Flat merged config keys kept as aliases of the nested `liquid`, `nunjucks` and `javascript` objects
@@ -92,7 +103,7 @@ class PluginError extends BaseError {}
  * Config for a template.
  * @ignore
  * @param {{}} customRootConfig - tbd.
- * @param {String} projectConfigPath - Path to local project config.
+ * @param {String|Array<String>} projectConfigPath - Paths to local project config, run in order (`auto` for the default one).
  */
 class TemplateConfig {
 	#templateFormats;
@@ -104,7 +115,9 @@ class TemplateConfig {
 	#existsCache = new ExistsCache();
 	#usesGraph;
 	#queryRegistry = new TemplateQueryRegistry();
-	#activeConfigPath;
+	/** @type {Array<string>} config paths in the order they run, `auto` for the one found by default names */
+	#configEntries = [];
+	#activeConfigPaths;
 	/** @type {string|undefined} */
 	#pathPrefixOverride;
 
@@ -118,20 +131,9 @@ class TemplateConfig {
 		 * @default buildawesome.config.js
 		 */
 		if (projectConfigPath !== undefined) {
-			this.#configManuallyDefined = true;
-
-			if (!projectConfigPath) {
-				// falsy skips config files
-				this.projectConfigPaths = [];
-			} else {
-				this.projectConfigPaths = [projectConfigPath];
-			}
+			this.#setConfigEntries(projectConfigPath);
 		} else {
-			this.projectConfigPaths = [
-				...expandEligibleJavaScriptFilePaths("buildawesome.config"),
-				".eleventy.js", // intentionally has never included other JS extensions
-				...expandEligibleJavaScriptFilePaths("eleventy.config"),
-			];
+			this.#configEntries = [AUTO_CONFIG];
 		}
 
 		if (customRootConfig) {
@@ -236,26 +238,52 @@ class TemplateConfig {
 	 * @returns {String|undefined} - The normalised local project config file path.
 	 */
 	getLocalProjectConfigFile() {
-		let configFiles = this.getLocalProjectConfigFiles();
-		let configFile = configFiles.find((path) => path && this.existsCache.exists(path));
-		if (configFile) {
-			return configFile;
-		}
+		return this.getActiveConfigPaths()[0];
 	}
 
+	/**
+	 * Every path a config file may be at: each one given, and each default name where `auto` is one of them.
+	 *
+	 * @returns {Array<string>}
+	 */
 	getLocalProjectConfigFiles() {
-		let paths = this.projectConfigPaths;
-		if (paths?.length > 0) {
-			return TemplatePath.addLeadingDotSlashArray(paths.filter((path) => Boolean(path)));
+		return TemplatePath.addLeadingDotSlashArray(
+			this.#configEntries.flatMap((entry) =>
+				entry === AUTO_CONFIG ? getDefaultConfigPaths() : [entry],
+			),
+		);
+	}
+
+	/**
+	 * The config files that run, in order: each one given, and the first default name found for `auto`.
+	 *
+	 * @returns {Array<string>}
+	 */
+	getActiveConfigPaths() {
+		if (!this.#activeConfigPaths) {
+			let paths = this.#configEntries.flatMap((entry) => {
+				if (entry !== AUTO_CONFIG) {
+					return [entry];
+				}
+				let found = getDefaultConfigPaths().find((path) => this.existsCache.exists(path));
+				return found ? [found] : [];
+			});
+			this.#activeConfigPaths = Array.from(new Set(TemplatePath.addLeadingDotSlashArray(paths)));
 		}
-		return [];
+		return this.#activeConfigPaths;
 	}
 
 	getActiveConfigPath() {
-		if (!this.#activeConfigPath) {
-			this.#activeConfigPath = this.getLocalProjectConfigFile();
-		}
-		return this.#activeConfigPath;
+		return this.getActiveConfigPaths()[0];
+	}
+
+	// A path, a list of paths (`auto` among them for the default names), or falsy for no config file
+	#setConfigEntries(paths) {
+		this.#configManuallyDefined = true;
+		this.#activeConfigPaths = undefined;
+		this.#configEntries = (Array.isArray(paths) ? paths : [paths]).filter(
+			(path) => typeof path === "string" && path !== "",
+		);
 	}
 
 	setProjectUsingEsm(isEsmProject) {
@@ -291,7 +319,7 @@ class TemplateConfig {
 	 * Async-friendly init method
 	 */
 	async init(overrides) {
-		this.#activeConfigPath = undefined; // reset
+		this.#activeConfigPaths = undefined; // reset
 
 		await this.initializeRootConfig();
 
@@ -331,16 +359,10 @@ class TemplateConfig {
 	/**
 	 * Overwrites the config path.
 	 *
-	 * @param {String} path - The new config path.
+	 * @param {String|Array<String>} path - The new config paths, run in order (`auto` for the default one).
 	 */
 	async setProjectConfigPath(path) {
-		this.#configManuallyDefined = true;
-
-		if (path !== undefined) {
-			this.projectConfigPaths = [path];
-		} else {
-			this.projectConfigPaths = [];
-		}
+		this.#setConfigEntries(path);
 
 		if (this.hasConfigMerged) {
 			// merge it again
@@ -451,63 +473,83 @@ class TemplateConfig {
 		let localConfig = {};
 		let exportedConfig = {};
 
-		let path = this.getActiveConfigPath();
-
-		if (this.projectConfigPaths.length > 0 && this.#configManuallyDefined && !path) {
+		let missing = this.#configEntries.filter(
+			(entry) => entry !== AUTO_CONFIG && !this.existsCache.exists(entry),
+		);
+		if (missing.length > 0) {
 			throw new ConfigError(
-				"A configuration file was specified but not found: " + this.projectConfigPaths.join(", "),
+				"A configuration file was specified but not found: " + missing.join(", "),
 			);
 		}
 
-		debug(`Merging default config with ${path}`);
-		if (path) {
-			try {
-				let { default: configDefaultReturn, config: exportedConfigObject } = await DynamicImportRaw(
-					path,
-					this.isEsm ? "esm" : "cjs",
-				);
-
-				exportedConfig = exportedConfigObject || {};
-
-				if (this.directories && Object.keys(exportedConfigObject?.dir || {}).length > 0) {
-					debug(
-						"Setting directories via `config.dir` export from config file: %o",
-						exportedConfigObject.dir,
-					);
-					this.directories.setViaConfigObject(exportedConfigObject.dir);
-				}
-
-				if (typeof configDefaultReturn === "function") {
-					localConfig = await configDefaultReturn(this.userConfig);
-				} else {
-					localConfig = configDefaultReturn;
-				}
-
-				// Removed a check for `filters` in 3.0.0-alpha.6 (now using addTransform instead) https://v3.11ty.dev/docs/config/#transforms
-			} catch (err) {
-				let isModuleError =
-					err instanceof Error && (err?.message || "").includes("Cannot find module");
-
-				// TODO the error message here is bad and I feel bad (needs more accurate info)
-				return Promise.reject(
-					new ConfigError(
-						`Error in your Eleventy config file '${path}'.` +
-							(isModuleError ? chalk.cyan(" You may need to run `npm install`.") : ""),
-						err,
-					),
-				);
-			}
-		} else {
+		let paths = this.getActiveConfigPaths();
+		if (paths.length === 0) {
 			debug(
 				"Project config file not found (not an error—skipping). Looked in: %o",
-				this.projectConfigPaths,
+				this.getLocalProjectConfigFiles(),
 			);
+		}
+
+		for (let path of paths) {
+			let result = await this.#requireConfigFile(path);
+			// Later config files win where they set the same thing
+			if (isPlainObject(result.exportedConfig)) {
+				exportedConfig = Merge(exportedConfig, result.exportedConfig);
+			}
+			if (isPlainObject(result.localConfig)) {
+				localConfig = Merge(localConfig || {}, result.localConfig);
+			} else if (result.localConfig !== undefined) {
+				localConfig = result.localConfig;
+			}
 		}
 
 		return {
 			localConfig,
 			exportedConfig,
 		};
+	}
+
+	async #requireConfigFile(path) {
+		let localConfig;
+		let exportedConfig = {};
+
+		debug(`Merging default config with ${path}`);
+		try {
+			let { default: configDefaultReturn, config: exportedConfigObject } = await DynamicImportRaw(
+				path,
+				this.isEsm ? "esm" : "cjs",
+			);
+
+			exportedConfig = exportedConfigObject || {};
+
+			if (this.directories && Object.keys(exportedConfigObject?.dir || {}).length > 0) {
+				debug(
+					"Setting directories via `config.dir` export from config file: %o",
+					exportedConfigObject.dir,
+				);
+				this.directories.setViaConfigObject(exportedConfigObject.dir);
+			}
+
+			if (typeof configDefaultReturn === "function") {
+				localConfig = await configDefaultReturn(this.userConfig);
+			} else {
+				localConfig = configDefaultReturn;
+			}
+
+			// Removed a check for `filters` in 3.0.0-alpha.6 (now using addTransform instead) https://v3.11ty.dev/docs/config/#transforms
+		} catch (err) {
+			let isModuleError =
+				err instanceof Error && (err?.message || "").includes("Cannot find module");
+
+			// TODO the error message here is bad and I feel bad (needs more accurate info)
+			throw new ConfigError(
+				`Error in your Eleventy config file '${path}'.` +
+					(isModuleError ? chalk.cyan(" You may need to run `npm install`.") : ""),
+				err,
+			);
+		}
+
+		return { localConfig, exportedConfig };
 	}
 
 	/**
