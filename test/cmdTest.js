@@ -82,6 +82,21 @@ describe("Command line", { concurrency: true }, () => {
     });
   });
 
+  test("buildawesome CLI uses the BuildAwesome debug prefix", async (t) => {
+    await new Promise((resolve) => {
+      exec(
+        "node ./packages/build-awesome/cmd.js --version",
+        { env: { ...process.env, DEBUG: "BuildAwesome:CLI" } },
+        (error, stdout, stderr) => {
+          t.assert.ok(!error);
+          t.assert.match(stdout, /^buildawesome \d+\.\d+\.\d+\S*\n$/);
+          t.assert.ok(stderr.includes("BuildAwesome:CLI"));
+          resolve();
+        }
+      );
+    });
+  });
+
   // Warning: this test writes to the file system
   test("Test command line --events-file writes build.end on success", async (t) => {
     // --dryrun leaves pages empty
