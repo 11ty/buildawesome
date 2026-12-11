@@ -3,6 +3,8 @@ import path from "node:path";
 
 import Eleventy from "../src/Core.js";
 import TemplateMap from "../src/TemplateMap.js";
+import ExtensionMap from "../src/ExtensionMap.js";
+import TemplateEngineManager from "../src/Engines/TemplateEngineManager.js";
 import TemplateCollection from "../src/TemplateCollection.js";
 import UsingCircularTemplateContentReferenceError from "../src/Errors/UsingCircularTemplateContentReferenceError.js";
 import { normalizeNewLines } from "./Util/normalizeNewLines.js";
@@ -1866,5 +1868,7 @@ test("eleventy.layouts Event", async (t) => {
 test("renderMarkdownPreview renders with the site’s Markdown library, not as a template", async (t) => {
   let eleventyConfig = await getTemplateConfigInstance();
   let tm = new TemplateMap(eleventyConfig);
+  tm.extensionMap = new ExtensionMap(eleventyConfig);
+  tm.extensionMap.engineManager = new TemplateEngineManager(eleventyConfig);
   t.assert.strictEqual(await tm.renderMarkdownPreview("# Hi\n\n{{ title }}"), "<h1>Hi</h1>\n<p>{{ title }}</p>\n");
 });

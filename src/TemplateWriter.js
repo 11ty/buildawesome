@@ -472,6 +472,7 @@ class TemplateWriter {
 			this.templateMap.setTemplateData(this.templateData);
 		}
 		this.templateMap.logger = this.#logger;
+		this.templateMap.extensionMap = this.extensionMap;
 
 		await this.#addToTemplateMap(paths, to);
 		await this.templateMap.cache();

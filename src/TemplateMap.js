@@ -468,8 +468,8 @@ class TemplateMap {
 
 	// The site’s own Markdown library, without the template language that runs before it
 	async renderMarkdownPreview(markdown, file) {
-		let { default: Markdown } = await import("./Engines/Markdown.js");
-		let render = await new Markdown("md", this.eleventyConfig).compile(markdown, file);
+		let engine = await this.extensionMap.engineManager.getEngine("md", this.extensionMap);
+		let render = await engine.compile(markdown, file);
 		return render({});
 	}
 
