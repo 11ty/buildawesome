@@ -47,6 +47,6 @@ jobs:
         with:
           node-version: "24"
       - run: npm ci
-      - run: npm run test:types
+      - run: npm run types
 env:
   YARN_GPG: no
