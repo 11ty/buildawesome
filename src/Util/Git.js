@@ -13,7 +13,7 @@ const getCreatedTimestamp = memoize(async function (filePath) {
 		return parseInt(timestamp, 10) * 1000;
 	} catch (e) {
 		// Missing `git` is surfaced so Template can warn about it.
-		if (e?.code === "ENOENT") {
+		if (/** @type {NodeJS.ErrnoException} */ (e)?.code === "ENOENT") {
 			throw e;
 		}
 	}
@@ -30,7 +30,7 @@ const getUpdatedTimestamp = memoize(async function (filePath) {
 		return parseInt(timestamp, 10) * 1000;
 	} catch (e) {
 		// Missing `git` is surfaced so Template can warn about it.
-		if (e?.code === "ENOENT") {
+		if (/** @type {NodeJS.ErrnoException} */ (e)?.code === "ENOENT") {
 			throw e;
 		}
 	}
