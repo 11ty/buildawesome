@@ -8,6 +8,12 @@
     "provenance": true
   },
   "type": "module",
+  "sideEffects": [
+    "./dist/core-minimal.js",
+    "./dist/core-fs.js",
+    "./src/shims/*.js",
+    "./package-bundler/shims/*.js"
+  ],
   "main": "./dist/core-minimal.js",
   "exports": {
     ".": "./dist/core-minimal.js",
@@ -51,7 +57,6 @@
     "memfs": "^4.80.1",
     "path": "^0.12.7",
     "playwright": "^1.65.2",
-    "process": "^0.11.10",
     "vitest": "^5.1.2"
   }
 }
