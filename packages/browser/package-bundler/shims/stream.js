@@ -1,11 +1,9 @@
-import { ReadableWebToNodeStream } from "./lib/readable-web-to-node-stream/index.js";
-
-export function Readable(...args) {
-	let webStreamReadable = new ReadableStream(...args);
-	return new ReadableWebToNodeStream(webStreamReadable);
+// memfs only needs these for createReadStream/createWriteStream, which the browser bundle does not support.
+function unsupported(name) {
+	return function () {
+		throw new Error(`stream.${name} is not supported in @11ty/client.`);
+	};
 }
 
-export function Writable(...args) {
-	let webStreamWritable = new WritableStream(...args);
-	return new ReadableWebToNodeStream(webStreamWritable);
-}
+export const Readable = unsupported("Readable");
+export const Writable = unsupported("Writable");

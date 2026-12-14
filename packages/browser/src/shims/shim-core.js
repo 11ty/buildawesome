@@ -1,4 +1,4 @@
-import * as process from "./process.cjs";
+import process from "../../package-bundler/shims/process.js";
 
 // `path` polyfill needs this
 globalThis.process ??= process;

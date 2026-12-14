@@ -1,7 +1,7 @@
 // This file is used by esbuild to create the fs global script,
 // the single source of truth for fs on a page
 
-import process from "process/browser";
+import process from "./process.js";
 import fs from "memfs";
 
 globalThis.process ??= process;

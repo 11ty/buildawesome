@@ -141,6 +141,11 @@ export default async function bundleClient(entryFile, outputFile, buildOptions =
 			pattern: /^(node\:)?path$/,
 			path: resolveGeneric(moduleRoot, "./node_modules/path/path.js"),
 		},
+		// memfs falls back to `require("process")`
+		process: {
+			pattern: /^process(\/browser)?$/,
+			path: resolveGeneric(moduleRoot, "./shims/process.js"),
+		},
 		"node:os": {
 			pattern: /^(node\:)?os$/,
 			path: resolveGeneric(moduleRoot, "./shims/os.js"),
