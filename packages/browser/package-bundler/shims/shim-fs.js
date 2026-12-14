@@ -4,12 +4,12 @@
 import process from "process/browser";
 import fs from "memfs";
 
-window.process = globalThis.process = process;
+globalThis.process ??= process;
 
 // needs to match ./shims/shim-fs-consume.js
 const GLOBAL_FS_NAME = "eleventyFileSystem";
 
-window[GLOBAL_FS_NAME] = globalThis[GLOBAL_FS_NAME] = fs;
+globalThis[GLOBAL_FS_NAME] = fs;
 
 export const mkdir = fs.mkdir;
 export const existsSync = fs.existsSync;

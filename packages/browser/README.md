@@ -28,3 +28,11 @@ With exports for:
 - `@11ty/client/njk` (Nunjucks Template Engine)
 - `@11ty/client/liquid` (Liquid Template Engine)
 - `@11ty/client/i18n` (i18n Plugin)
+
+The `slugify` filter in `@11ty/client` loads `@sindresorhus/slugify` on first use. A bundler resolves it for you; without one, map the bare specifier in an import map:
+
+```html
+<script type="importmap">
+	{ "imports": { "@sindresorhus/slugify": "https://esm.sh/@sindresorhus/slugify@4" } }
+</script>
+```

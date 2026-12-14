@@ -21,6 +21,9 @@
     "./dist/**/*.js"
   ],
   "license": "MIT",
+  "dependencies": {
+    "@sindresorhus/slugify": "^4.0.1"
+  },
   "funding": {
     "type": "opencollective",
     "url": "https://opencollective.com/11ty"

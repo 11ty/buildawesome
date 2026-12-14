@@ -1,10 +1,10 @@
 import * as process from "./process.cjs";
 
 // `path` polyfill needs this
-window.process = globalThis.process = process;
+globalThis.process ??= process;
 
 // `recursive-copy` needs this (not necessary for CoreFs.js)
-window.global = globalThis || window;
+globalThis.global ??= globalThis;
 
 // Core needs this
 class Buffer {
@@ -17,4 +17,4 @@ class Buffer {
 	}
 }
 
-window.Buffer = globalThis.Buffer = Buffer;
+globalThis.Buffer ??= Buffer;
