@@ -244,7 +244,7 @@ export class IncrementalColdStart {
 			Array.from(changed),
 		);
 		core.logger.forceLog(
-			`Restored from incremental cache: ${changed.size} changed ${changed.size === 1 ? "file" : "files"}`,
+			`Restored from incremental cache${changed.size > 0 ? ` (change${changed.size === 1 ? "" : "s"} found)` : ""}. Build starting…`,
 		);
 		return true;
 	}
