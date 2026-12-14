@@ -503,7 +503,8 @@ export default class Core extends CoreFs {
 		debug("Watching for changes to: %o", targets);
 		debug("Watching for passthrough copy changes to: %o", passthroughCopyTargets);
 
-		this.watcher = new Watch(this.eleventyConfig);
+		// `watchThrottleWaitTime` already debounces partial template writes.
+		this.watcher = new Watch(this.eleventyConfig, { awaitWriteFinish: false });
 		this.watcher.watchTargets(targets);
 		this.watcher.addIgnores(ignores);
 		this.watcher.addIgnores(this.eleventyFiles.toWatcherIgnores(projectIgnores));

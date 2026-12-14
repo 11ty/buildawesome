@@ -13,11 +13,15 @@ export class Watch {
 	/** @type {Array} */
 	#listeners = [];
 
-	constructor(config) {
+	/** @type {object|boolean} */
+	#awaitWriteFinish;
+
+	constructor(config, { awaitWriteFinish = { stabilityThreshold: 150, pollInterval: 25 } } = {}) {
 		if (!config || config.constructor.name !== "TemplateConfig") {
 			throw new Error("Internal error: Missing or invalid `config` argument.");
 		}
 		this.templateConfig = config;
+		this.#awaitWriteFinish = awaitWriteFinish;
 	}
 
 	getChokidarConfig() {
@@ -25,10 +29,7 @@ export class Watch {
 			{
 				ignoreInitial: true,
 				nocase: true,
-				awaitWriteFinish: {
-					stabilityThreshold: 150,
-					pollInterval: 25,
-				},
+				awaitWriteFinish: this.#awaitWriteFinish,
 			},
 			this.templateConfig.getConfig().chokidarConfig,
 		);
