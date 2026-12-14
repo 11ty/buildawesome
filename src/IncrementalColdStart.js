@@ -238,9 +238,13 @@ export class IncrementalColdStart {
 		// For more than one build in the same process (programmatic API)
 		core.watchTargets.clearImportCacheFor(core.watchQueue.getActiveQueue());
 
-		debug("Restored incremental state, changed files: %o", Array.from(changed));
+		debug(
+			"Restored incremental state from %o, changed files: %o",
+			this.#stateStore.filePath,
+			Array.from(changed),
+		);
 		core.logger.forceLog(
-			`Using ${this.#stateStore.filePath} (${changed.size} changed ${changed.size === 1 ? "file" : "files"})`,
+			`Restored from incremental cache: ${changed.size} changed ${changed.size === 1 ? "file" : "files"}`,
 		);
 		return true;
 	}
