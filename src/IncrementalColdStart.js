@@ -1,5 +1,4 @@
-import { existsSync } from "node:fs";
-import { relative } from "node:path";
+import { relative, resolve } from "node:path";
 
 import { TemplatePath } from "@11ty/eleventy-utils";
 
@@ -8,6 +7,7 @@ import WatchQueue from "./WatchQueue.js";
 import JavaScriptDependencies from "./Util/JavaScriptDependencies.js";
 import PathNormalizer from "./Util/PathNormalizer.js";
 import { IncrementalState } from "./Util/IncrementalState.js";
+import { ProjectSingleton } from "./Util/ProjectSingleton.js";
 import { createDebug } from "./Util/DebugLogUtil.js";
 import { SIDECAR_SUFFIX } from "./Data/Editable.js";
 
@@ -47,6 +47,10 @@ export class IncrementalColdStart {
 	#needsSave = false;
 	#needsFullJavaScriptDependencies = false;
 	#isBuildRunning = false;
+	/** @type {number|undefined} Modified time of the state file when this process last read or wrote it */
+	#knownModifiedTime;
+	/** @type {ProjectSingleton|undefined} */
+	#singleton;
 	/** @type {Set<string>|undefined} */
 	#nonTemplateJavaScriptDependencies;
 
@@ -99,6 +103,8 @@ export class IncrementalColdStart {
 
 		return {
 			version: core.constructor.getVersion(),
+			// The same folder used from another OS (e.g. WSL or Docker) has different paths
+			platform: process.platform,
 			runMode: core.runMode,
 			source: core.source,
 			root: TemplatePath.getWorkingDir(),
@@ -219,10 +225,18 @@ export class IncrementalColdStart {
 		);
 		let changed = new Set(IncrementalState.getChangedFiles(state.files, files));
 
-		// e.g. a cleaned output directory
-		for (let [inputPath, outputPaths] of Object.entries(state.outputs)) {
-			if (outputPaths.some((outputPath) => !existsSync(outputPath))) {
-				changed.add(inputPath);
+		// Deleted or changed outside of the build, e.g. a cleaned output directory
+		for (let [inputPath, outputs] of Object.entries(state.outputs)) {
+			for (let [outputPath, before] of Object.entries(outputs)) {
+				let after = IncrementalState.statFile(outputPath);
+				if (
+					after?.size !== before.size ||
+					after?.mtimeMs !== before.mtimeMs ||
+					after?.ctimeMs !== before.ctimeMs
+				) {
+					changed.add(inputPath);
+					break;
+				}
 			}
 		}
 
@@ -257,6 +271,27 @@ export class IncrementalColdStart {
 		this.#needsSave = false;
 	}
 
+	// Another process building the same project (e.g. a server left running) saves state in place of this one
+	async #warnAboutOtherProcess() {
+		let core = this.#core;
+		this.#singleton = new ProjectSingleton(
+			resolve(this.#stateStore.filePath),
+			IncrementalState.directory,
+		);
+		let other = await this.#singleton.open({ pid: process.pid, runMode: core.runMode });
+		if (other) {
+			core.logger.forceWarn(
+				`Careful: another process (${other.runMode}, pid ${other.pid}) is running in this project.`,
+			);
+		}
+	}
+
+	async close() {
+		await this.flush();
+		await this.#singleton?.close();
+		this.#singleton = undefined;
+	}
+
 	// One-off builds save when they finish, watch/serve when they close
 	async flush() {
 		if (!this.#needsSave || this.#isBuildRunning) {
@@ -285,6 +320,13 @@ export class IncrementalColdStart {
 			return;
 		}
 
+		// Saved by another process for the same project since (e.g. a second server): keep its state
+		if (this.#stateStore.getModifiedTime() !== this.#knownModifiedTime) {
+			debug("Incremental state was saved by another process, not saving.");
+			this.#needsSave = false;
+			return;
+		}
+
 		await this.#addJavaScriptDependenciesToGraph(
 			this.#needsFullJavaScriptDependencies ? undefined : Array.from(this.#sessionQueue),
 		);
@@ -301,10 +343,12 @@ export class IncrementalColdStart {
 		for (let entry of core.writer.templateMap.getMap()) {
 			for (let page of entry._pages ?? []) {
 				// Not written, e.g. a template whose `compile` returns nothing (a CSS partial)
-				if (typeof page.outputPath !== "string" || !existsSync(page.outputPath)) {
+				let stat =
+					typeof page.outputPath === "string" && IncrementalState.statFile(page.outputPath);
+				if (!stat) {
 					continue;
 				}
-				(outputs[entry.inputPath] ??= []).push(page.outputPath);
+				(outputs[entry.inputPath] ??= {})[page.outputPath] = stat;
 				let contentHash = core.outputHashes.get(page.outputPath);
 				if (contentHash) {
 					outputHashes[page.outputPath] = contentHash;
@@ -322,6 +366,7 @@ export class IncrementalColdStart {
 			outputHashes,
 			graph: uses.map,
 		});
+		this.#knownModifiedTime = this.#stateStore.getModifiedTime();
 		this.#files = files;
 		this.#keyFiles = keyFiles;
 		this.#sessionQueue.clear();
@@ -334,6 +379,10 @@ export class IncrementalColdStart {
 		let core = this.#core;
 
 		let isColdStart = false;
+		if (core.buildCount === 0) {
+			this.#knownModifiedTime = this.#stateStore.getModifiedTime();
+			await this.#warnAboutOtherProcess();
+		}
 		if (
 			core.buildCount === 0 &&
 			core.isRunInitialBuild &&
@@ -371,12 +420,15 @@ export class IncrementalColdStart {
 			}
 			this.#needsSave = true;
 			if (!core.eleventyConfig.isWatchOrServe()) {
-				await this.flush();
+				await this.close();
 			}
 
 			return result;
 		} catch (error) {
 			this.#discard();
+			if (!core.eleventyConfig.isWatchOrServe()) {
+				await this.close();
+			}
 			throw error;
 		} finally {
 			this.#isBuildRunning = false;

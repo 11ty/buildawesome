@@ -703,7 +703,7 @@ export default class Core extends CoreFs {
 
 		debug("Cleaning up chokidar and server instances, if they exist.");
 		this.#isStopping = Promise.all([
-			this.#incrementalColdStart?.flush(),
+			this.#incrementalColdStart?.close(),
 			this.eleventyServe.close(),
 			this.watcher?.close(),
 			this.#passthroughCopyWatcher?.close(),

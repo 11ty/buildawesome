@@ -161,6 +161,47 @@ describe("Cold start incremental", { concurrency: true }, () => {
     t.assert.strictEqual(read(dir, "static/index.html"), "Static");
   });
 
+  test("Output changed outside of the build renders its template again", async (t) => {
+    let dir = createProject("changed-output");
+    let { statePath } = await build(dir);
+    t.after(() => fs.rmSync(statePath, { force: true }));
+
+    fs.writeFileSync(path.join(dir, "_site/static/index.html"), "Edited by hand");
+    t.assert.deepStrictEqual((await build(dir)).rendered, ["static.njk"]);
+    t.assert.strictEqual(read(dir, "static/index.html"), "Static");
+  });
+
+  test("Output changed with the same size and mtime renders its template again", async (t) => {
+    let dir = createProject("kept-mtime");
+    let { statePath } = await build(dir);
+    t.after(() => fs.rmSync(statePath, { force: true }));
+
+    let outputPath = path.join(dir, "_site/static/index.html");
+    let { atime, mtime } = fs.statSync(outputPath);
+    fs.writeFileSync(outputPath, "Edits!");
+    fs.utimesSync(outputPath, atime, mtime);
+    t.assert.deepStrictEqual((await build(dir)).rendered, ["static.njk"]);
+    t.assert.strictEqual(read(dir, "static/index.html"), "Static");
+  });
+
+  test("Touched output renders its template again", async (t) => {
+    let dir = createProject("touched-build");
+    let { statePath } = await build(dir);
+    t.after(() => fs.rmSync(statePath, { force: true }));
+
+    let outputPath = path.join(dir, "_site/static/index.html");
+    let future = new Date(Date.now() + 60_000);
+    fs.utimesSync(outputPath, future, future);
+    t.assert.deepStrictEqual((await build(dir)).rendered, ["static.njk"]);
+  });
+
+  test("The state directory is ignored", async (t) => {
+    let dir = createProject("ignored-state");
+    let { elev, statePath } = await build(dir);
+    t.after(() => fs.rmSync(statePath, { force: true }));
+    t.assert.ok(elev.config.ignores.has(`${IncrementalState.directory}/**`));
+  });
+
   test("Missing or corrupt state runs a full build", async (t) => {
     let dir = createProject("missing-state");
     let { statePath } = await build(dir);
@@ -267,6 +308,21 @@ describe("Cold start incremental", { concurrency: true }, () => {
     let third = await build(dir, { runMode: "watch" });
     t.assert.deepStrictEqual(third.rendered, []);
     await third.elev.close();
+  });
+
+  test("A process doesn’t overwrite state another process saved since it started", async (t) => {
+    let dir = createProject("two-processes");
+    let first = await build(dir, { runMode: "watch" });
+    let second = await build(dir, { runMode: "watch" });
+    t.after(() => fs.rmSync(first.statePath, { force: true }));
+
+    await first.elev.close();
+    let saved = fs.readFileSync(first.statePath, "utf8");
+    // A rebuild, so the second process has different state to save
+    t.assert.deepStrictEqual(await second.trigger("static.njk", "{% rendered %}Static 2"), ["static.njk"]);
+
+    await second.elev.close();
+    t.assert.strictEqual(fs.readFileSync(first.statePath, "utf8"), saved);
   });
 
   test("Watch mode error state: nothing is saved and the next start is a full build", async (t) => {

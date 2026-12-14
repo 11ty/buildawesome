@@ -12,6 +12,7 @@ import BenchmarkManager from "./Benchmark/BenchmarkManager.js";
 import { augmentFunction } from "./Engines/Util/ContextAugmenter.js";
 import { getTimeZoneParser } from "./Util/DateParse.js";
 import PathNormalizer from "./Util/PathNormalizer.js";
+import { incrementalStateOptions } from "./Util/IncrementalStateDirectory.js";
 
 const debug = createDebug("UserConfig");
 
@@ -307,6 +308,11 @@ export default class UserConfig {
 		let defaultIgnores = new Set();
 		defaultIgnores.add("**/node_modules/**");
 		defaultIgnores.add(".git/**"); // TODO `**/.git/**`
+		if (incrementalStateOptions.directory) {
+			defaultIgnores.add(
+				`${TemplatePath.stripLeadingDotSlash(TemplatePath.standardizeFilePath(incrementalStateOptions.directory))}/**`,
+			);
+		}
 		this.ignores = new Set(defaultIgnores);
 		this.watchIgnores = new Set(defaultIgnores);
 

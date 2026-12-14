@@ -3,15 +3,21 @@ import path from "node:path";
 import { hash } from "node:crypto";
 
 import { createDebug } from "./DebugLogUtil.js";
+import { incrementalStateOptions } from "./IncrementalStateDirectory.js";
 
 const debug = createDebug("IncrementalState");
 
-const FORMAT_VERSION = 1;
+const FORMAT_VERSION = 2;
 
 // Persists incremental build state between processes (cold start incremental), Issue #4475
 export class IncrementalState {
-	// `false` turns persistence off: the test suite does so, apart from its cold start tests
-	static directory = path.join(".cache", "buildawesome");
+	static get directory() {
+		return incrementalStateOptions.directory;
+	}
+
+	static set directory(directory) {
+		incrementalStateOptions.directory = directory;
+	}
 
 	#filePath;
 
@@ -27,6 +33,18 @@ export class IncrementalState {
 	static getFilePath(inputDir, outputDir) {
 		let id = hash("sha1", JSON.stringify([inputDir, outputDir])).slice(0, 12);
 		return path.join(IncrementalState.directory, `incremental-${id}.json`);
+	}
+
+	// Size and times only, for output files: cheaper than a content hash, and `ctimeMs` catches tools that keep `mtimeMs`
+	static statFile(filePath) {
+		try {
+			let stat = fs.statSync(filePath);
+			if (stat.isFile()) {
+				return { size: stat.size, mtimeMs: stat.mtimeMs, ctimeMs: stat.ctimeMs };
+			}
+		} catch {
+			// Missing
+		}
 	}
 
 	// `previous` is reused when size and mtime match, missing files have a `null` hash
@@ -70,6 +88,15 @@ export class IncrementalState {
 			}
 		}
 		return changed;
+	}
+
+	// Tells whether another process saved since, without reading the file
+	getModifiedTime() {
+		try {
+			return fs.statSync(this.#filePath).mtimeMs;
+		} catch {
+			// Missing
+		}
 	}
 
 	read() {
