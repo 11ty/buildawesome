@@ -67,7 +67,7 @@
 	"scripts": {
 		"default": "npm run test",
 		"test": "npm run types && npm run test:core && npm run test:browser",
-		"test:core": "node --test --test-timeout=20000 'test/[!_]*.js' 'test/_issues/**/*test.js'",
+		"test:core": "node --test --test-timeout=20000 --import ./test/_setup.js 'test/[!_]*.js' 'test/_issues/**/*test.js'",
 		"test:browser": "cross-env CI=true npm run test --workspaces",
 		"types": "npm run typescript && npm run types:core && npm run types:buildawesome",
 		"types:core": "tsc --noEmit --ignoreConfig --strict --module nodenext --types node types/index.d.ts",

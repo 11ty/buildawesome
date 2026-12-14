@@ -175,6 +175,13 @@ export class CoreMinimal {
 		this.isIncremental = false;
 
 		/**
+		 * @type {boolean}
+		 * @description Is this incremental build using state persisted by a previous process?
+		 * @default false
+		 */
+		this.isColdStartIncrementalBuild = false;
+
+		/**
 		 * @type {string|undefined}
 		 * @description If an incremental build, this is the file we’re operating on.
 		 * @default null
@@ -883,14 +890,16 @@ Verbose Output: ${this.verboseMode}`;
 		DataMap.clearIndexCache();
 
 		let incrementalFiles = this.watchQueue?.getActiveQueue() || [];
+		// State restored from a previous process: incremental even when nothing changed
+		let isColdStart = this.isColdStartIncrementalBuild === true;
 		let isIncrementalBuild =
 			this.isIncremental &&
 			!forceFullBuild &&
-			incrementalFiles.length > 0 &&
+			(incrementalFiles.length > 0 || isColdStart) &&
 			this.isIncrementalBuildPossible(incrementalFiles);
 		if (isIncrementalBuild) {
 			// This really controls whether a build is incremental or not (internally)
-			this.writer.setIncrementalFiles(incrementalFiles);
+			this.writer.setIncrementalFiles(incrementalFiles, { copyAllPassthrough: isColdStart });
 		}
 		let isStagedRebuild =
 			to === "fs" &&

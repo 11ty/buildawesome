@@ -470,34 +470,13 @@ class GlobalDependencyMap {
 	}
 
 	stringify() {
-		return JSON.stringify(this.map, function replacer(key, value) {
-			// Serialize internal Map objects.
-			if (value instanceof Map) {
-				let obj = {};
-				for (let [k, v] of value) {
-					obj[k] = v;
-				}
-				return obj;
-			}
-
-			return value;
-		});
+		return JSON.stringify(this.map);
 	}
 
 	restore(persisted) {
-		let obj = JSON.parse(persisted);
-		let graph = new TemplateDepGraph();
-
-		// https://github.com/jriecken/dependency-graph/issues/44
-		// Restore top level serialized Map objects (in stringify above)
-		for (let key in obj) {
-			let map = graph[key];
-			for (let k in obj[key]) {
-				let v = obj[key][k];
-				map.set(k, v);
-			}
-		}
-		this.map = graph;
+		this.map = TemplateDepGraph.fromJSON(
+			typeof persisted === "string" ? JSON.parse(persisted) : persisted,
+		);
 	}
 }
 

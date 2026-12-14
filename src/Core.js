@@ -3,6 +3,7 @@ import { relative } from "node:path";
 import { TemplatePath } from "@11ty/eleventy-utils";
 
 import { CoreFs } from "./CoreFs.js";
+import { IncrementalColdStart } from "./IncrementalColdStart.js";
 import Serve from "./Serve.js";
 import { Watch } from "./Watch.js";
 import WatchQueue from "./WatchQueue.js";
@@ -40,6 +41,9 @@ export default class Core extends CoreFs {
 	#transformCache = new TransformCache();
 	/** @type {Set<string>|undefined} JavaScript modules used by configuration or data files */
 	#nonTemplateJavaScriptDependencies;
+
+	/** @type {IncrementalColdStart|undefined} */
+	#incrementalColdStart;
 
 	get outputHashes() {
 		return this.#outputHashes;
@@ -81,6 +85,7 @@ export default class Core extends CoreFs {
 
 		this.#outputHashes.reset();
 		this.#transformCache.reset();
+		this.#incrementalColdStart?.resetConfig();
 
 		// TODO set this.eleventyServe with this.getChokidarConfig()
 		if (checkPassthroughCopyBehavior(this.config, this.runMode)) {
@@ -103,6 +108,25 @@ export default class Core extends CoreFs {
 				this.eleventyFiles.getGlobWatcherFilesForPassthroughCopy(),
 			);
 		}
+	}
+
+	get #coldStart() {
+		if (!this.#incrementalColdStart) {
+			this.#incrementalColdStart = new IncrementalColdStart(this);
+		}
+		return this.#incrementalColdStart;
+	}
+
+	async executeBuild(to = "fs", options = {}) {
+		if (!this.#coldStart.isEnabledFor(to)) {
+			return super.executeBuild(to, options);
+		}
+
+		if (!this.writer) {
+			await this.init();
+		}
+
+		return this.#coldStart.run(options, () => super.executeBuild(to, options));
 	}
 
 	// The dev server watches emulated passthrough copy files without triggering a build (#3007)
@@ -609,10 +633,10 @@ export default class Core extends CoreFs {
 	}
 
 	isJavaScriptDependencyOfTemplatesOnly(path) {
-		return (
-			this.#nonTemplateJavaScriptDependencies !== undefined &&
-			!this.#nonTemplateJavaScriptDependencies.has(PathNormalizer.fullNormalization(path))
-		);
+		let dependencies =
+			this.#nonTemplateJavaScriptDependencies ??
+			this.#incrementalColdStart?.nonTemplateJavaScriptDependencies;
+		return dependencies !== undefined && !dependencies.has(PathNormalizer.fullNormalization(path));
 	}
 
 	/**
@@ -679,6 +703,7 @@ export default class Core extends CoreFs {
 
 		debug("Cleaning up chokidar and server instances, if they exist.");
 		this.#isStopping = Promise.all([
+			this.#incrementalColdStart?.flush(),
 			this.eleventyServe.close(),
 			this.watcher?.close(),
 			this.#passthroughCopyWatcher?.close(),
@@ -732,6 +757,7 @@ Arguments:
 
      --incremental
        Only build the files that have changed. Best with watch/serve.
+       Build state is saved to \`.cache/buildawesome/\` and reused by the next run.
 
      --incremental=first.md,second.md
      --incremental=first.md --incremental=second.md
