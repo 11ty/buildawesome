@@ -54,7 +54,7 @@ test("Stringify/restore", (t) => {
 
   t.assert.strictEqual(
     origin.stringify(),
-    `{"nodes":{"__collection:all":"__collection:all","__collection:[keys]":"__collection:[keys]","__collection:[userconfig]":"__collection:[userconfig]","__collection:[basic]":"__collection:[basic]","test.njk":"test.njk","_includes/include.njk":"_includes/include.njk"},"outgoingEdges":{"__collection:all":["__collection:[keys]"],"__collection:[keys]":["__collection:[userconfig]"],"__collection:[userconfig]":["__collection:[basic]"],"__collection:[basic]":[],"test.njk":["_includes/include.njk"],"_includes/include.njk":[]},"incomingEdges":{"__collection:all":[],"__collection:[keys]":["__collection:all"],"__collection:[userconfig]":["__collection:[keys]"],"__collection:[basic]":["__collection:[userconfig]"],"test.njk":[],"_includes/include.njk":["test.njk"]},"circular":true}`
+    `{"nodes":{"__collection:all":"__collection:all","__collection:[keys]":"__collection:[keys]","__collection:[userconfig]":"__collection:[userconfig]","__collection:[basic]":"__collection:[basic]","test.njk":"test.njk","_includes/include.njk":"_includes/include.njk"},"outgoingEdges":{"__collection:all":["__collection:[keys]"],"__collection:[keys]":["__collection:[userconfig]"],"__collection:[userconfig]":["__collection:[basic]"],"__collection:[basic]":[],"test.njk":["_includes/include.njk"],"_includes/include.njk":[]},"incomingEdges":{"__collection:all":[],"__collection:[keys]":["__collection:all"],"__collection:[userconfig]":["__collection:[keys]"],"__collection:[basic]":["__collection:[userconfig]"],"test.njk":[],"_includes/include.njk":["test.njk"]},"circular":true,"configCollectionNames":[],"tagConsumers":{},"tagConsumerEdges":[]}`
   );
 
   let map = new GlobalDependencyMap();
@@ -69,6 +69,21 @@ test("Stringify/restore", (t) => {
   // if _includes/include.njk changes, we want to recompile test.njk
   t.assert.strictEqual(map.isFileRelevantTo("test.njk", "_includes/include.njk"), true);
   t.assert.strictEqual(map.isFileRelevantTo("_includes/include.njk", "test.njk"), false);
+});
+
+test("Stringify/restore keeps collection state", (t) => {
+  let origin = new GlobalDependencyMap();
+  origin.setCollectionApiNames(["articles"]);
+  origin.initializeUserConfigurationApiCollections();
+  origin.addNewNodeRelationships("post.njk", [], ["posts"]);
+  origin.addNewNodeRelationships("feed.njk", ["articles"], ["all"]);
+  origin.addNewNodeRelationships("list.njk", ["posts"], ["all"]);
+
+  let map = new GlobalDependencyMap();
+  map.restore(origin.stringify());
+
+  t.assert.deepStrictEqual(map.getTemplateOrder(), origin.getTemplateOrder());
+  t.assert.strictEqual(map.stringify(), origin.stringify());
 });
 
 test("Collection API", (t) => {

@@ -27,6 +27,30 @@ export class TemplateDepGraph extends DependencyGraph {
 		}
 	}
 
+	// Private state is included so a restored graph orders collections the same way
+	toJSON() {
+		return {
+			nodes: Object.fromEntries(this.nodes),
+			outgoingEdges: Object.fromEntries(this.outgoingEdges),
+			incomingEdges: Object.fromEntries(this.incomingEdges),
+			circular: this.circular,
+			configCollectionNames: Array.from(this.#configCollectionNames),
+			tagConsumers: Object.fromEntries(this.#tagConsumers),
+			tagConsumerEdges: Array.from(this.#tagConsumerEdges),
+		};
+	}
+
+	static fromJSON(obj) {
+		let graph = new TemplateDepGraph();
+		graph.nodes = new Map(Object.entries(obj.nodes));
+		graph.outgoingEdges = new Map(Object.entries(obj.outgoingEdges));
+		graph.incomingEdges = new Map(Object.entries(obj.incomingEdges));
+		graph.#configCollectionNames = new Set(obj.configCollectionNames);
+		graph.#tagConsumers = new Map(Object.entries(obj.tagConsumers));
+		graph.#tagConsumerEdges = new Set(obj.tagConsumerEdges);
+		return graph;
+	}
+
 	uses(from, to) {
 		this.addDependency(from, to);
 	}

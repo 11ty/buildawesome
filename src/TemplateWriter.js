@@ -19,6 +19,8 @@ class TemplateWriter {
 	#logger;
 	#extensionMap;
 	#incrementalFiles = [];
+	// An incremental build can have no changed files (cold start), Issue #4475
+	#isIncremental = false;
 	#isStagedIncremental = false;
 	#isStagedBuild = false;
 	#priorityTemplates = [];
@@ -374,7 +376,7 @@ class TemplateWriter {
 	}
 
 	async #addToTemplateMapFullBuild(paths, to = "fs") {
-		if (this.#incrementalFiles?.length > 0) {
+		if (this.#isIncremental) {
 			throw new Error("Internal error: improper mixing of full build and incremental builds.");
 		}
 
@@ -459,7 +461,7 @@ class TemplateWriter {
 			return true;
 		});
 
-		if (this.#incrementalFiles?.length > 0) {
+		if (this.#isIncremental) {
 			await this.#addToTemplateMapIncrementalBuild(incrementalFileShapes, paths, to);
 		} else {
 			await this.#addToTemplateMapFullBuild(paths, to);
@@ -689,12 +691,17 @@ class TemplateWriter {
 		this.#priorityTemplates = paths.map((path) => TemplatePath.addLeadingDotSlash(path));
 	}
 
-	setIncrementalFiles(files = []) {
+	// `copyAllPassthrough`: passthrough copy files are not tracked between processes
+	setIncrementalFiles(files = [], { copyAllPassthrough = false } = {}) {
 		this.#incrementalFiles = files;
-		this.#passthroughManager?.setIncrementalFiles(files);
+		this.#isIncremental = files.length > 0 || copyAllPassthrough;
+		if (!copyAllPassthrough) {
+			this.#passthroughManager?.setIncrementalFiles(files);
+		}
 	}
 	resetIncremental() {
 		this.#incrementalFiles = [];
+		this.#isIncremental = false;
 		this.#passthroughManager?.resetIncremental();
 	}
 
