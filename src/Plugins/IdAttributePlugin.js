@@ -1,4 +1,3 @@
-import matchSelector from "@11ty/posthtml-match-selector";
 import { decodeHTML } from "entities";
 
 import { resolveAttributeName } from "../Util/PostHtml/Attrs.js";
@@ -54,7 +53,7 @@ export function IdAttributePlugin(eleventyConfig, options = {}) {
 				let headings = [];
 
 				// Collect existing ids first so generated ids never collide with ids later in the document.
-				tree.match(matchSelector(options.selector), function (node) {
+				tree.matchSelector(options.selector, function (node) {
 					let id = node.attrs?.id;
 					if (id) {
 						if (usedIds.has(id) && options.checkDuplicates === "error") {
