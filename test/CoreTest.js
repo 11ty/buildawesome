@@ -676,6 +676,20 @@ test("spawnAsync rejects when the command does not exist", async (t) => {
   await t.assert.rejects(spawnAsync("no-such-command-11ty-xyz", []), { code: "ENOENT" });
 });
 
+test("spawnAsync returns large multibyte output unchanged", async (t) => {
+  let result = await spawnAsync(process.execPath, ["-e", "process.stdout.write('a' + 'é'.repeat(1e6))"]);
+  t.assert.strictEqual(result === "a" + "é".repeat(1e6), true);
+});
+
+test("spawnAsync ignores stderr when the exit code is 0", async (t) => {
+  let result = await spawnAsync(process.execPath, ["-e", "console.error('warning'); process.stdout.write('ok')"]);
+  t.assert.strictEqual(result, "ok");
+});
+
+test("spawnAsync rejects on any non-zero exit code", async (t) => {
+  await t.assert.rejects(spawnAsync(process.execPath, ["-e", "process.exit(128)"]), { code: 128 });
+});
+
 test("Does pathPrefix affect page URLs", async (t) => {
   let elev = new Eleventy("./README.md", "./_site", {
     config: function ($config) {
