@@ -34,6 +34,12 @@
 	"bin": {
 		"eleventy": "cmd.cjs"
 	},
+	"files": [
+		"src/",
+		"types/",
+		"cli.cjs",
+		"cmd.cjs"
+	],
 	"license": "MIT",
 	"engines": {
 		"node": ">=22.15"

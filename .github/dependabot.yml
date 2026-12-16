@@ -24,7 +24,7 @@ updates:
         patterns: ["*"]
 
   - package-ecosystem: github-actions
-    directories: [".github/workflows/**"]
+    directory: "/"
     schedule:
       interval: weekly
     cooldown:

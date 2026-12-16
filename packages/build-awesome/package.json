@@ -37,6 +37,11 @@
   "bin": {
     "buildawesome": "cmd.js"
   },
+  "files": [
+    "src/",
+    "types/",
+    "cmd.js"
+  ],
   "license": "MIT",
   "author": "Zach Leatherman (https://zachleat.com/)",
   "repository": {
