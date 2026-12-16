@@ -4,7 +4,7 @@ import TemplateEngine from "./TemplateEngine.js";
 import BaseError from "../Errors/BaseError.js";
 import getJavaScriptData from "../Util/GetJavaScriptData.js";
 import { DynamicImport } from "../Util/Require.js";
-import { augmentFunction, augmentObject } from "./Util/ContextAugmenter.js";
+import { augmentFunction, augmentObject, bindFunctions } from "./Util/ContextAugmenter.js";
 import { ArgumentHelper } from "../Data/DataSourceLocation.js";
 
 class JavaScriptTemplateNotDefined extends BaseError {}
@@ -42,6 +42,11 @@ export default class JavaScript extends TemplateEngine {
 		}
 
 		return result;
+	}
+
+	// `server.js` (and its aliases) keep their own `this` where `11ty.js` adds data, filters, and shortcodes to it
+	get #isServerTemplate() {
+		return this.name === "server.js";
 	}
 
 	// String, Buffer, Promise
@@ -97,7 +102,8 @@ export default class JavaScript extends TemplateEngine {
 
 				return {
 					...(originalModData ? { data: originalModData } : undefined),
-					render: mod,
+					// `this` is undefined in `.server.js` functions, not this wrapper object
+					render: this.#isServerTemplate ? (...args) => mod(...args) : mod,
 				};
 			}
 		} else if ("data" in mod || "render" in mod) {
@@ -264,6 +270,13 @@ export default class JavaScript extends TemplateEngine {
 					this.addExportsToBundles(inst, data.page.url);
 				}
 
+				let functions = bindFunctions(this.config.javascript.functions, data);
+
+				if (this.#isServerTemplate) {
+					return this.normalize(inst.render(data, functions));
+				}
+
+				// Pages share `inst`, so `this` can change during an async render (`.server.js` avoids this)
 				augmentObject(inst, {
 					source: data,
 					overwrite: false,
@@ -271,7 +284,7 @@ export default class JavaScript extends TemplateEngine {
 
 				Object.assign(inst, this.getJavaScriptFunctions(inst));
 
-				return this.normalize(inst.render.call(inst, data));
+				return this.normalize(inst.render.call(inst, data, functions));
 			};
 		}
 	}

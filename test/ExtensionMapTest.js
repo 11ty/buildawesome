@@ -148,7 +148,7 @@ test("isFullTemplateFilePath (not a passthrough copy extension)", async (t) => {
 });
 
 test("isFullTemplateFilePath with other extensions for a key", async (t) => {
-  let map = await getExtensionMap(["njk", "11ty.js"]);
+  let map = await getExtensionMap(["njk", "11ty.js", "server.js"]);
   t.assert.strictEqual(map.isFullTemplateFilePath("template.11ty.cjs"), true);
   t.assert.strictEqual(map.isFullTemplateFilePath("template.11ty.mjs"), true);
   t.assert.strictEqual(map.isFullTemplateFilePath("template.server.js"), true);
@@ -165,7 +165,7 @@ test("getValidExtensionsForPath", async (t) => {
   });
   await cfg.init();
 
-  let map = await getExtensionMap(["liquid", "njk", "11ty.js", "js"], cfg);
+  let map = await getExtensionMap(["liquid", "njk", "11ty.js", "server.js", "js"], cfg);
 
   t.assert.deepStrictEqual(map.getValidExtensionsForPath("template.liquid"), ["liquid"]);
   t.assert.deepStrictEqual(map.getValidExtensionsForPath("template.11ty.js"), ["11ty.js", "js"]);
@@ -184,7 +184,7 @@ test("shouldSpiderJavaScriptDependencies", async (t) => {
   });
   await cfg.init();
 
-  let map = await getExtensionMap(["liquid", "njk", "11ty.js", "js"], cfg);
+  let map = await getExtensionMap(["liquid", "njk", "11ty.js", "server.js", "js"], cfg);
 
   t.assert.deepStrictEqual(await map.shouldSpiderJavaScriptDependencies("template.liquid"), false);
   t.assert.deepStrictEqual(await map.shouldSpiderJavaScriptDependencies("template.njk"), false);

@@ -366,3 +366,143 @@ test("Shortcodes named `render` or `data` throw for 11ty.js templates, issue #24
     });
   }
 });
+
+test("`this` is only the template itself in server.js templates", async (t) => {
+  let elev = new Eleventy("./test/stubs-virtual-nowrite/", "", {
+    config($config) {
+      $config.addFilter("shout", (str) => str.toUpperCase());
+      $config.addTemplate("index.server.js", class {
+        #name = "private";
+
+        shout(str) {
+          return `mine:${str}`;
+        }
+
+        render() {
+          return [this.#name, this.shout("a"), "page" in this, "collections" in this, "getData" in this, "slugify" in this].join();
+        }
+      });
+    }
+  });
+  elev.disableLogger();
+
+  let results = await elev.toJSON();
+  t.assert.strictEqual(results[0].content, "private,mine:a,false,false,false,false");
+});
+
+test("`this` is undefined in server.js function templates", async (t) => {
+  let elev = new Eleventy("./test/stubs-virtual-nowrite/", "", {
+    config($config) {
+      $config.addTemplate("server.server.js", function () { return typeof this; });
+      $config.addTemplate("legacy.11ty.js", function () { return typeof this; });
+    }
+  });
+  elev.disableLogger();
+
+  let results = await elev.toJSON();
+  t.assert.deepStrictEqual(Object.fromEntries(results.map(({ url, content }) => [url, content])), {
+    "/server/": "undefined",
+    "/legacy/": "object",
+  });
+});
+
+test("Aliases use the behavior of their key (server.js or 11ty.js)", async (t) => {
+  let elev = new Eleventy("./test/stubs-virtual-nowrite/", "", {
+    config($config) {
+      let render = function (data, { slugify }) {
+        return `${typeof this},${typeof slugify}`;
+      };
+      $config.addExtension("page.js", { key: "server.js" });
+      $config.addExtension("old.js", { key: "11ty.js" });
+      // With its own options, so it isn’t a simple alias
+      $config.addExtension("custom.js", { key: "server.js", outputFileExtension: "html" });
+      $config.addTemplateFormats("page.js,old.js,custom.js");
+      $config.addTemplate("a.page.js", render);
+      $config.addTemplate("b.old.js", render);
+      $config.addTemplate("c.custom.js", render);
+    }
+  });
+  elev.disableLogger();
+
+  let results = await elev.toJSON();
+  t.assert.deepStrictEqual(Object.fromEntries(results.map(({ url, content }) => [url, content])), {
+    "/a/": "undefined,function",
+    "/b/": "object,function",
+    "/c/": "undefined,function",
+  });
+});
+
+for (let extension of ["server.js", "11ty.js"]) {
+  test(`Filters and shortcodes are the second argument to render (${extension})`, async (t) => {
+    let elev = new Eleventy("./test/stubs-virtual-nowrite/", "", {
+      config($config) {
+        $config.addFilter("filterUrl", function () {
+          return this.page.url;
+        });
+        $config.addAsyncShortcode("titleShortcode", async function () {
+          return this.getData().title;
+        });
+        // The first page finishes last
+        $config.addTemplate(`_includes/layout.${extension}`, async ({ ms }, { filterUrl, titleShortcode, slugify }) => {
+          await new Promise(resolve => setTimeout(resolve, ms));
+          return [filterUrl(), await titleShortcode(), slugify("Hi There")].join();
+        });
+        $config.addTemplate("a.html", "a", { layout: `layout.${extension}`, title: "A", ms: 30 });
+        $config.addTemplate("b.html", "b", { layout: `layout.${extension}`, title: "B", ms: 5 });
+      }
+    });
+    elev.disableLogger();
+
+    let results = await elev.toJSON();
+    t.assert.deepStrictEqual(Object.fromEntries(results.map(({ url, content }) => [url, content])), {
+      "/a/": "/a/,A,hi-there",
+      "/b/": "/b/,B,hi-there",
+    });
+  });
+}
+
+test("Filters and shortcodes are the second argument to permalink and computed data functions", async (t) => {
+  let elev = new Eleventy("./test/stubs-virtual-nowrite/", "", {
+    config($config) {
+      $config.addFilter("stem", function () {
+        return this.page.filePathStem;
+      });
+      let data = {
+        title: "Hi There",
+        permalink: (data, { slugify, stem }) => `${stem()}/${slugify(data.title)}/`,
+        eleventyComputed: {
+          fn: (data, { slugify, stem }) => `${stem()}:${slugify(data.title)}`,
+          nested: { fn: (data, { slugify }) => slugify(data.fn) },
+          list: [(data, { slugify, stem }) => `${stem()}:${slugify(data.title)}`],
+        },
+      };
+      $config.addTemplate("js.11ty.js", { data, render: (data) => [data.fn, data.nested.fn, data.list[0]].join() });
+      $config.addTemplate("liquid.liquid", "{{ fn }},{{ nested.fn }},{{ list[0] }}", data);
+    }
+  });
+  elev.disableLogger();
+
+  let results = await elev.toJSON();
+  t.assert.deepStrictEqual(Object.fromEntries(results.map(({ url, content }) => [url, content])), {
+    "/js/hi-there/": "/js:hi-there,js-hi-there,/js:hi-there",
+    "/liquid/hi-there/": "/liquid:hi-there,liquid-hi-there,/liquid:hi-there",
+  });
+});
+
+test("A computed permalink function gets filters as the second argument", async (t) => {
+  let elev = new Eleventy("./test/stubs-virtual-nowrite/", "", {
+    config($config) {
+      $config.addTemplate("index.11ty.js", {
+        data: {
+          title: "Hi There",
+          eleventyComputed: { permalink: (data, { slugify }) => `/${slugify(data.title)}/` },
+        },
+        render: () => "",
+      });
+    }
+  });
+  elev.disableLogger();
+
+  let results = await elev.toJSON();
+  t.assert.strictEqual(results[0].url, "/hi-there/");
+});

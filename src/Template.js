@@ -27,6 +27,7 @@ import TransformsUtil from "./Util/TransformsUtil.js";
 import { FileSystemUtilities } from "./Util/FileSystemUtilities.js";
 import { TemplatePreprocessors } from "./TemplatePreprocessors.js";
 import { getDirectoryFromUrl } from "./Util/UrlUtil.js";
+import { bindFunctions } from "./Engines/Util/ContextAugmenter.js";
 import { ResolveConfigurationData } from "./Data/ResolveConfigurationData.js";
 import { trackGlobalDataReads } from "./Data/GlobalDataReads.js";
 
@@ -788,7 +789,7 @@ class Template extends TemplateContent {
 		}
 
 		if (typeof entry === "function") {
-			return entry(data);
+			return entry(data, bindFunctions(this.config.javascript.functions, data));
 		}
 
 		// Returns new objects/arrays, the source is shared across pages

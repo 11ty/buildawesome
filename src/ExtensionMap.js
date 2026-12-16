@@ -96,7 +96,7 @@ export default class ExtensionMap {
 		return false;
 	}
 
-	// e.g. the `11ty.js` key includes `11ty.mjs`, `server.js`, and `11ty.ts`
+	// e.g. the `11ty.js` key includes `11ty.mjs` and `11ty.ts`
 	#getValidTemplateExtensions() {
 		return new Set(this.validTemplateLanguageKeys.flatMap((key) => this.getExtensionsFromKey(key)));
 	}
@@ -139,7 +139,7 @@ export default class ExtensionMap {
 				return this._spiderJsDepsCache[extension];
 			}
 
-			// e.g. `server.js` uses the `11ty.js` engine
+			// e.g. `server.mjs` uses the `server.js` engine
 			let key = this.extensionToKeyMap[extension]?.key ?? extension;
 			let cls = await this.engineManager.getEngineClassByExtension(key);
 			if (cls) {
@@ -290,9 +290,9 @@ export default class ExtensionMap {
 				njk: { key: "njk", extension: "njk" },
 				liquid: { key: "liquid", extension: "liquid" },
 
-				"server.js": { key: "11ty.js", extension: "server.js" },
-				"server.cjs": { key: "11ty.js", extension: "server.cjs" },
-				"server.mjs": { key: "11ty.js", extension: "server.mjs" },
+				"server.js": { key: "server.js", extension: "server.js" },
+				"server.cjs": { key: "server.js", extension: "server.cjs" },
+				"server.mjs": { key: "server.js", extension: "server.mjs" },
 
 				"11ty.js": { key: "11ty.js", extension: "11ty.js" },
 				"11ty.cjs": { key: "11ty.js", extension: "11ty.cjs" },
@@ -300,9 +300,9 @@ export default class ExtensionMap {
 			};
 
 			if (isTypeScriptSupported()) {
-				this._extensionToKeyMap["server.ts"] = { key: "11ty.js", extension: "server.ts" };
-				this._extensionToKeyMap["server.cts"] = { key: "11ty.js", extension: "server.cts" };
-				this._extensionToKeyMap["server.mts"] = { key: "11ty.js", extension: "server.mts" };
+				this._extensionToKeyMap["server.ts"] = { key: "server.js", extension: "server.ts" };
+				this._extensionToKeyMap["server.cts"] = { key: "server.js", extension: "server.cts" };
+				this._extensionToKeyMap["server.mts"] = { key: "server.js", extension: "server.mts" };
 
 				this._extensionToKeyMap["11ty.ts"] = { key: "11ty.js", extension: "11ty.ts" };
 				this._extensionToKeyMap["11ty.cts"] = { key: "11ty.js", extension: "11ty.cts" };

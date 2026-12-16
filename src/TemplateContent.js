@@ -4,6 +4,7 @@ import lodash from "@11ty/lodash-custom";
 import { DeepCopy, TemplatePath } from "@11ty/eleventy-utils";
 
 import JavaScriptFrontMatter from "./Engines/FrontMatter/JavaScript.js";
+import { bindFunctions } from "./Engines/Util/ContextAugmenter.js";
 import { createDebug } from "./Util/DebugLogUtil.js";
 import { EOL } from "./Util/NewLineAdapter.js";
 import TemplateData from "./Data/TemplateData.js";
@@ -673,7 +674,7 @@ class TemplateContent {
 
 	async renderComputedData(str, data) {
 		if (typeof str === "function") {
-			return this._renderFunction(str, data);
+			return this._renderFunction(str, data, bindFunctions(this.config.javascript.functions, data));
 		}
 
 		return this._render(str, data, {
@@ -709,7 +710,11 @@ class TemplateContent {
 
 		// Raw permalink function (in the app code data cascade)
 		if (typeof permalink === "function") {
-			return this._renderFunction(permalink, data);
+			return this._renderFunction(
+				permalink,
+				data,
+				bindFunctions(this.config.javascript.functions, data),
+			);
 		}
 
 		return this._render(permalink, data, {

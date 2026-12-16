@@ -103,6 +103,13 @@ test("Use liquid+markdown in 11ty.js", async (t) => {
   );
 });
 
+test("Use renderTemplate in server.js via the second argument to render", async (t) => {
+  let html = await getTestOutputForTemplate("arrow.server.js", (data, { renderTemplate }) =>
+    renderTemplate("{{ hi }} {{ page.url }}", "liquid", { hi: "liquidHi" })
+  );
+  t.assert.strictEqual(html, "liquidHi /arrow/");
+});
+
 test("Use nunjucks in 11ty.js", async (t) => {
   let html = await getTestOutputForTemplate("nunjucks.11ty.cjs", class {
     data() {

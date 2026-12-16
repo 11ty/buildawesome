@@ -70,6 +70,7 @@ async function compile(content, templateLang, options = {}) {
 	// TODO tie this to the class, not the extension
 	if (
 		tr.engine.name === "11ty.js" ||
+		tr.engine.name === "server.js" ||
 		tr.engine.name === "11ty.cjs" ||
 		tr.engine.name === "11ty.mjs" ||
 		// TODO Node 22+
@@ -78,7 +79,7 @@ async function compile(content, templateLang, options = {}) {
 		tr.engine.name === "11ty.mts"
 	) {
 		throw new Error(
-			"11ty.js is not yet supported as a template engine for `renderTemplate`. Use `renderFile` instead!",
+			`${tr.engine.name} is not yet supported as a template engine for \`renderTemplate\`. Use \`renderFile\` instead!`,
 		);
 	}
 

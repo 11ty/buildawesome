@@ -5,7 +5,7 @@ import { createDebug } from "../Util/DebugLogUtil.js";
 import ComputedDataTemplateString from "./ComputedDataTemplateString.js";
 import Signals from "./Signals.js";
 import { isInternalRead, withoutTracking } from "./InternalReads.js";
-import { augmentObject } from "../Engines/Util/ContextAugmenter.js";
+import { augmentObject, bindFunctions } from "../Engines/Util/ContextAugmenter.js";
 
 const { set: lodashSet } = lodash;
 const debug = createDebug("ComputedData");
@@ -359,6 +359,7 @@ export default class ComputedData {
 
 		// Filters and shortcodes called on `this` see this page’s `page` and `eleventy`, Issue #2885
 		let thisArg = augmentObject({ ...baseContext }, { source: data, overwrite: false });
+		let functions = bindFunctions(this.config?.javascript?.functions, data);
 
 		while (true) {
 			let context = { key, signals, pending: undefined, unavailable: undefined };
@@ -366,7 +367,7 @@ export default class ComputedData {
 			let error;
 
 			try {
-				result = await value.call(thisArg, this.#getTrackingProxy(data, context));
+				result = await value.call(thisArg, this.#getTrackingProxy(data, context), functions);
 			} catch (e) {
 				error = e;
 			}

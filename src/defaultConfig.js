@@ -88,7 +88,7 @@ export default function (config) {
 	);
 
 	return {
-		templateFormats: ["liquid", "md", "njk", "html", "11ty.js"],
+		templateFormats: ["liquid", "md", "njk", "html", "11ty.js", "server.js"],
 
 		// to add a parent directory structure to URLs (not reflected on the file system), change this
 		pathPrefix: "/",

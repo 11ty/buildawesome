@@ -2264,7 +2264,7 @@ test("--formats=* still includes default formats #3440", async (t) => {
   elev.disableLogger();
   await elev.init();
 
-  t.assert.deepStrictEqual(elev.config.templateFormats, ["liquid", "md", "njk", "html", "11ty.js"]);
+  t.assert.deepStrictEqual(elev.config.templateFormats, ["liquid", "md", "njk", "html", "11ty.js", "server.js"]);
 });
 
 test("--pathprefix is available as $config.pathPrefix in a config file #3439", async (t) => {

@@ -325,7 +325,7 @@ test("addTemplateFormats() via Plugin", async (t) => {
   await templateCfg.init();
 
   let cfg = templateCfg.getConfig();
-  t.assert.deepStrictEqual(cfg.templateFormats, ["liquid", "md", "njk", "html", "11ty.js", "pug", "webc"]);
+  t.assert.deepStrictEqual(cfg.templateFormats, ["liquid", "md", "njk", "html", "11ty.js", "server.js", "pug", "webc"]);
 });
 
 

@@ -48,6 +48,7 @@ class TemplateEngineManager {
 				njk: "Nunjucks",
 				liquid: "Liquid",
 				"11ty.js": "JavaScript",
+				"server.js": "JavaScript",
 			};
 
 			// Custom entries *can* overwrite default entries above
@@ -125,7 +126,7 @@ class TemplateEngineManager {
 			promise = import("../Adapters/Engines/Nunjucks.js").then((mod) => mod.default);
 		} else if (extension === "liquid") {
 			promise = import("../Adapters/Engines/Liquid.js").then((mod) => mod.default);
-		} else if (extension === "11ty.js") {
+		} else if (extension === "11ty.js" || extension === "server.js") {
 			// ~4KB cost, fine to keep
 			promise = import("./JavaScript.js").then((mod) => mod.default);
 		} else {

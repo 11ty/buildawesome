@@ -24,6 +24,18 @@ export function augmentFunction(fn, options = {}) {
 	};
 }
 
+// Filters and shortcodes passed as an argument to user functions, bound to `data` so they can be destructured
+export function bindFunctions(functions = {}, data) {
+	// Lazy, as an unused `collections` would otherwise count as a computed data dependency
+	let context = augmentObject({}, { source: data, lazy: true });
+	return Object.fromEntries(
+		Object.entries(functions).map(([name, fn]) => [
+			name,
+			ArgumentHelper.wrapFilter(fn).bind(context),
+		]),
+	);
+}
+
 export function augmentObject(targetObject, options = {}) {
 	options = Object.assign(
 		{
