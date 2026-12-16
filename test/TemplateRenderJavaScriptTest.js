@@ -1,7 +1,7 @@
 import test from "node:test";
 
 import TemplateRender from "../src/TemplateRender.js";
-import Eleventy from "../src/Core.js";
+import Eleventy, { IdAttributePlugin } from "../src/Core.js";
 import ExtensionMap from "../src/ExtensionMap.js";
 import TemplateEngineManager from "../src/Engines/TemplateEngineManager.js";
 
@@ -506,3 +506,44 @@ test("A computed permalink function gets filters as the second argument", async 
   let results = await elev.toJSON();
   t.assert.strictEqual(results[0].url, "/hi-there/");
 });
+
+for (let extension of ["11ty.js", "server.js"]) {
+  for (let type of ["sync", "async"]) {
+    test(`${type} render in ${extension} keeps a Buffer as binary, #3629`, async (t) => {
+      let png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0xff, 0x00]);
+      let elev = new Eleventy("./test/stubs-virtual-nowrite/", "", {
+        config($config) {
+          let render = type === "async" ? async () => png : () => png;
+          $config.addTemplate(`image.${extension}`, { data: { permalink: "/image.png" }, render });
+        }
+      });
+      elev.disableLogger();
+
+      let results = await elev.toJSON();
+      t.assert.deepStrictEqual(results[0].content, png);
+    });
+  }
+}
+
+for (let type of ["sync", "async"]) {
+  test(`${type} render converts a UTF-8 Buffer to a string for transforms and Markdown`, async (t) => {
+    let elev = new Eleventy("./test/stubs-virtual-nowrite/", "", {
+      config($config) {
+        $config.addPlugin(IdAttributePlugin);
+        let text = Buffer.from("\uFEFF# Héllo");
+        $config.addTemplate("index.11ty.js", {
+          data: { templateEngineOverride: "11ty.js,md" },
+          render: type === "async" ? async () => Buffer.from("# Héllo") : () => Buffer.from("# Héllo"),
+        });
+        $config.addTemplate("bom.11ty.js", { data: { permalink: "/bom.txt" }, render: () => text });
+      }
+    });
+    elev.disableLogger();
+
+    let results = await elev.toJSON();
+    t.assert.deepStrictEqual(Object.fromEntries(results.map(({ url, content }) => [url, content.trimEnd()])), {
+      "/": `<h1 id="hello">Héllo</h1>`,
+      "/bom.txt": "\uFEFF# Héllo",
+    });
+  });
+}

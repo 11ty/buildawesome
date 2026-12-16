@@ -7,6 +7,23 @@ export type ConfigurationApi = ($config: UserConfig) => unknown;
 
 export function defineConfig<T extends ConfigurationApi>(callback: T): T;
 
+export type TemplateData = Record<string, any>;
+
+/** Filters, shortcodes, and JavaScript functions. */
+export type TemplateFunctions = Record<string, (...args: any[]) => any>;
+
+export type TemplateRender = (this: any, data: TemplateData, functions: TemplateFunctions) => any;
+
+export function defineTemplate<
+	T extends TemplateRender | { data?: TemplateData; render?: TemplateRender },
+>(template: T): T;
+
+/** Tagged template that escapes values, except for nested `html` and `raw()`. */
+export function html(strings: TemplateStringsArray, ...values: any[]): { toString(): string };
+
+/** Opts trusted markup out of escaping in `html`. */
+export function raw(value: any): { toString(): string };
+
 type Plugin = ($config: UserConfig, options?: any) => any;
 
 export interface CoreOptions {

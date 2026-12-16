@@ -4,8 +4,12 @@ import TemplateEngine from "./TemplateEngine.js";
 import BaseError from "../Errors/BaseError.js";
 import getJavaScriptData from "../Util/GetJavaScriptData.js";
 import { DynamicImport } from "../Util/Require.js";
+import { isMarkup } from "../Util/Html.js";
 import { augmentFunction, augmentObject, bindFunctions } from "./Util/ContextAugmenter.js";
 import { ArgumentHelper } from "../Data/DataSourceLocation.js";
+
+// `fatal` throws on binary content, `ignoreBOM` (confusingly) preserves the byte order mark
+const UTF8 = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
 
 class JavaScriptTemplateNotDefined extends BaseError {}
 
@@ -40,11 +44,20 @@ export default class JavaScript extends TemplateEngine {
 	}
 
 	normalize(result) {
-		if (Buffer.isBuffer(result)) {
-			return result.toString();
+		if (typeof result?.then === "function") {
+			return result.then((resolved) => this.normalize(resolved));
 		}
 
-		return result;
+		if (Buffer.isBuffer(result)) {
+			try {
+				return UTF8.decode(result);
+			} catch {
+				// Binary output (e.g. an image), issue #3629
+				return result;
+			}
+		}
+
+		return isMarkup(result) ? result.toString() : result;
 	}
 
 	// `server.js` (and its aliases) keep their own `this` where `11ty.js` adds data, filters, and shortcodes to it

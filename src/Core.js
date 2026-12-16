@@ -829,6 +829,13 @@ export function defineConfig(callback) {
 	return callback;
 }
 
+/* Templates */
+export function defineTemplate(template) {
+	return template;
+}
+
+export { html, raw } from "./Util/Html.js";
+
 /* Utils */
 export { DynamicImport as ImportFile } from "./Util/Require.js";
 
