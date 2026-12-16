@@ -185,3 +185,38 @@ Paged<style>* { color: blue }</style>{% for post in posts %}{{ post.content | sa
   t.assert.strictEqual(results[1].inputPath, `./test/stubs-virtual/index.njk`);
   t.assert.strictEqual(results[1].content, `Index<style>* { color: red }</style>`);
 });
+
+// Virtual template content has the same shape as an imported module
+let bundleExportTemplates = {
+  function: { default: () => "fn" },
+  class: { default: class { render() { return "class"; } } },
+  object: { default: { render: () => "object" } },
+  named: { render: () => "named" },
+};
+
+for (let extension of ["11ty.js", "server.js"]) {
+  for (let [type, content] of Object.entries(bundleExportTemplates)) {
+    test(`Bundle exports work with a ${type} export in ${extension}`, async (t) => {
+      let elev = new Eleventy("./test/stubs-virtual-nowrite/", "", {
+        config($config) {
+          $config.addPlugin(() => {
+            $config.addBundle("css");
+            $config.addBundle("custom", { bundleExportKey: "custom" });
+          });
+          $config.addTemplate("_includes/layout.njk", `{{ content | safe }}:{% getBundle "css" %}:{% getBundle "custom" %}`);
+          $config.addTemplate(`index.${extension}`, {
+            ...content,
+            data: { layout: "layout.njk", items: [1, 2], pagination: { data: "items", size: 1 } },
+            bundle: { css: "/* css */" },
+            custom: "/* custom */",
+          });
+        }
+      });
+      elev.disableLogger();
+
+      let results = await elev.toJSON();
+      let expected = `${type === "function" ? "fn" : type}:/* css */:/* custom */`;
+      t.assert.deepStrictEqual(results.map(({ content }) => content), [expected, expected]);
+    });
+  }
+}

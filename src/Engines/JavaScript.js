@@ -12,6 +12,9 @@ class JavaScriptTemplateNotDefined extends BaseError {}
 export default class JavaScript extends TemplateEngine {
 	static RESERVED_FUNCTION_NAMES = ["render", "data"];
 
+	// Instances made from a default export do not include the module’s other exports (e.g. `bundle`)
+	#moduleExports = new WeakMap();
+
 	constructor(name, templateConfig) {
 		super(name, templateConfig);
 		this.instances = {};
@@ -135,6 +138,8 @@ export default class JavaScript extends TemplateEngine {
 		let inst = this._getInstance(mod);
 		if (inst) {
 			this.instances[inputPath] = inst;
+			// Copy when shared, as `11ty.js` render adds same-named shortcodes (e.g. `css`) to `inst`
+			this.#moduleExports.set(inst, inst === mod ? { ...mod } : mod);
 		} else {
 			throw new JavaScriptTemplateNotDefined(
 				`No JavaScript template returned from ${inputPath}. Did you assign module.exports (CommonJS) or export (ESM)?`,
@@ -218,25 +223,27 @@ export default class JavaScript extends TemplateEngine {
 				continue;
 			}
 
-			if (typeof inst[key] === "string") {
+			let bundleExport = this.#moduleExports.get(inst)?.[key] ?? inst[key];
+
+			if (typeof bundleExport === "string") {
 				// export const css = ``;
-				mgr.addToPage(url, inst[key]);
-			} else if (isPlainObject(inst[key])) {
-				if (typeof inst[key][name] === "string") {
+				mgr.addToPage(url, bundleExport);
+			} else if (isPlainObject(bundleExport)) {
+				if (typeof bundleExport[name] === "string") {
 					// Object with bundle names:
 					// export const bundle = {
 					//   css: ``
 					// };
-					mgr.addToPage(url, inst[key][name]);
-				} else if (isPlainObject(inst[key][name])) {
+					mgr.addToPage(url, bundleExport[name]);
+				} else if (isPlainObject(bundleExport[name])) {
 					// Object with bucket names:
 					// export const bundle = {
 					//   css: {
 					//     default: ``
 					//   }
 					// };
-					for (let bucketName in inst[key][name]) {
-						mgr.addToPage(url, inst[key][name][bucketName], bucketName);
+					for (let bucketName in bundleExport[name]) {
+						mgr.addToPage(url, bundleExport[name][bucketName], bucketName);
 					}
 				}
 			}
