@@ -18,12 +18,6 @@ export function defineTemplate<
 	T extends TemplateRender | { data?: TemplateData; render?: TemplateRender },
 >(template: T): T;
 
-/** Tagged template that escapes values, except for nested `html` and `raw()`. */
-export function html(strings: TemplateStringsArray, ...values: any[]): { toString(): string };
-
-/** Opts trusted markup out of escaping in `html`. */
-export function raw(value: any): { toString(): string };
-
 type Plugin = ($config: UserConfig, options?: any) => any;
 
 export interface CoreOptions {

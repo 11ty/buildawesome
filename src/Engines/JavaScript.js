@@ -4,7 +4,7 @@ import TemplateEngine from "./TemplateEngine.js";
 import BaseError from "../Errors/BaseError.js";
 import getJavaScriptData from "../Util/GetJavaScriptData.js";
 import { DynamicImport } from "../Util/Require.js";
-import { isMarkup } from "../Util/Html.js";
+import { isMarkup } from "../Util/Markup.js";
 import { augmentFunction, augmentObject, bindFunctions } from "./Util/ContextAugmenter.js";
 import { ArgumentHelper } from "../Data/DataSourceLocation.js";
 

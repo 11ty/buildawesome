@@ -1,29 +1,7 @@
 import { escapeUTF8 } from "entities/escape";
 
 import { ArgumentHelper } from "../Data/DataSourceLocation.js";
-
-// Registered symbol, so that a second copy of this package (e.g. via `npx`) recognizes the same markup
-const IS_MARKUP = Symbol.for("buildawesome.html");
-
-class Markup {
-	#value;
-
-	constructor(value) {
-		this.#value = value;
-	}
-
-	get [IS_MARKUP]() {
-		return true;
-	}
-
-	toString() {
-		return this.#value;
-	}
-}
-
-export function isMarkup(value) {
-	return Boolean(value?.[IS_MARKUP]);
-}
+import { isMarkup, Markup } from "./Markup.js";
 
 function stringify(value, transform) {
 	// Data map renders pass wrapped primitives, which are always truthy
@@ -42,7 +20,12 @@ function stringify(value, transform) {
 	return isMarkup(value) ? value.toString() : transform(String(value));
 }
 
-// Tagged template that escapes values, except for nested `html` and `raw()`
+/**
+ * Tagged template that escapes values, except for nested `html` and `raw()`
+ * @param {TemplateStringsArray} strings
+ * @param {...any} values
+ * @returns {{ toString(): string }}
+ */
 export function html(strings, ...values) {
 	let result = "";
 	for (let [index, str] of strings.entries()) {
@@ -58,7 +41,11 @@ export function html(strings, ...values) {
 	return new Markup(result);
 }
 
-// Opts trusted markup out of escaping in `html`
+/**
+ * Opts trusted markup out of escaping in `html`
+ * @param {any} value
+ * @returns {{ toString(): string }}
+ */
 export function raw(value) {
 	return new Markup(stringify(value, (str) => str));
 }

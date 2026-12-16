@@ -1,4 +1,5 @@
-import { defineTemplate, html, raw } from "@11ty/eleventy";
+import { defineTemplate } from "@11ty/eleventy";
+import { html, raw } from "@11ty/eleventy/utils/html";
 
 export const object = defineTemplate({
 	data: { title: "Hello" },

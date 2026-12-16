@@ -29,6 +29,10 @@
 		"./plugins/preserve-closing-tags": "./src/Plugins/PreserveClosingTagsPlugin.js",
 		"./plugins/render": "./src/Plugins/RenderPlugin.js",
 		"./utils/git": "./src/Util/Git.js",
+		"./utils/html": {
+			"types": "./types/Util/Html.d.ts",
+			"default": "./src/Util/Html.js"
+		},
 		"./cli": "./cli.cjs"
 	},
 	"bin": {

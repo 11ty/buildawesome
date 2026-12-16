@@ -1,6 +1,7 @@
 import test from "node:test";
 
-import Eleventy, { html, raw } from "../src/Core.js";
+import Eleventy from "../src/Core.js";
+import { html, raw } from "@11ty/eleventy/utils/html";
 import { LocationFactory } from "../src/Data/DataSourceLocation.js";
 
 test("html escapes values", (t) => {

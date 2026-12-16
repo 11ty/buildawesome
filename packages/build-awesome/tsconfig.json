@@ -3,6 +3,7 @@
 		// "src/Core.js",
 		"src/UserConfig.js",
 		"src/Util/Git.js",
+		"src/Util/Html.js",
 		"src/Plugins/HtmlBasePlugin.js",
 		"src/Plugins/InputPathToUrl.js",
 	],

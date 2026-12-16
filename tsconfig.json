@@ -4,6 +4,7 @@
 		"src/UserConfig.js",
 		"src/UserConfigExtended.ts",
 		"src/Util/ConsoleLogger.js",
+		"src/Util/Html.js",
 		"src/Util/ResolvePlugin.js",
 		"src/Util/AsyncEventEmitter.js",
 		"src/Benchmark/BenchmarkManager.js",
