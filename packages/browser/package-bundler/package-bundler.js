@@ -95,6 +95,7 @@ export default async function bundleClient(entryFile, outputFile, buildOptions =
 			importMap: {},
 			external: [
 				"chokidar", // always
+				"parse5", // optional @11ty/posthtml-core parser, unused
 				"fs",
 				"node:fs",
 				"node:crypto",

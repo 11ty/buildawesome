@@ -1,5 +1,6 @@
-import posthtml from "@11ty/posthtml";
+import posthtml from "@11ty/posthtml-core";
 import urls from "@11ty/posthtml-urls";
+import { Parser } from "htmlparser2";
 import { FilePathUtil } from "./FilePathUtil.js";
 
 import { arrayDelete } from "./ArrayUtil.js";
@@ -15,7 +16,7 @@ export class HtmlTransformer {
 		/** @type {object} */
 		this.callbacks = {};
 
-		/** @type {import("@11ty/posthtml").ProcessOptions} */
+		/** @type {import("@11ty/posthtml-core").ProcessOptions} */
 		this.posthtmlProcessOptions = {
 			xmlMode: false,
 			recognizeNoValueAttribute: true,
@@ -49,7 +50,7 @@ export class HtmlTransformer {
 
 	// context is important as it is used in html base plugin for page specific URL
 	static _getPosthtmlInstance(callbacks = [], plugins = [], context = {}) {
-		let inst = posthtml();
+		let inst = posthtml({ parser: { Parser }, adapter: "htmlparser2" });
 
 		// already sorted by priority when added
 		for (let { fn: plugin, options } of plugins) {
