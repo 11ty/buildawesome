@@ -48,7 +48,8 @@ export default class JavaScript extends TemplateEngine {
 			return result.then((resolved) => this.normalize(resolved));
 		}
 
-		if (Buffer.isBuffer(result)) {
+		// Includes Buffer
+		if (result instanceof Uint8Array) {
 			try {
 				return UTF8.decode(result);
 			} catch {

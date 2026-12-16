@@ -1271,9 +1271,9 @@ class Template extends TemplateContent {
 
 		templateBenchmarkDir.after();
 
-		if (!Buffer.isBuffer(finalContent) && typeof finalContent !== "string") {
+		if (!(finalContent instanceof Uint8Array) && typeof finalContent !== "string") {
 			throw new Error(
-				`The return value from the render function for the ${this.engine.name} template was not a String or Buffer. Received ${finalContent}`,
+				`The return value from the render function for the ${this.engine.name} template was not a String, Buffer, or Uint8Array. Received ${finalContent}`,
 			);
 		}
 

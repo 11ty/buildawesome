@@ -1,4 +1,5 @@
 import test from "node:test";
+import { readFileSync, rmSync } from "node:fs";
 
 import TemplateRender from "../src/TemplateRender.js";
 import Eleventy, { IdAttributePlugin } from "../src/Core.js";
@@ -547,3 +548,25 @@ for (let type of ["sync", "async"]) {
     });
   });
 }
+
+test("render can return a Uint8Array", async (t) => {
+  let output = "./test/stubs-virtual-nowrite/_site-uint8array/";
+  t.after(() => rmSync(output, { recursive: true, force: true }));
+
+  // A view with an offset, to check that only its own bytes are written
+  let png = new Uint8Array([0, 0x89, 0x50, 0xff, 0]).subarray(1, 4);
+  let elev = new Eleventy("./test/stubs-virtual-nowrite/", output, {
+    config($config) {
+      $config.addTemplate("image.11ty.js", { data: { permalink: "/image.png" }, render: () => png });
+      $config.addTemplate("text.11ty.js", {
+        data: { permalink: "/text.txt" },
+        render: async () => new TextEncoder().encode("Héllo"),
+      });
+    }
+  });
+  elev.disableLogger();
+
+  await elev.write();
+  t.assert.deepStrictEqual(readFileSync(`${output}image.png`), Buffer.from(png));
+  t.assert.strictEqual(readFileSync(`${output}text.txt`, "utf8"), "Héllo");
+});
