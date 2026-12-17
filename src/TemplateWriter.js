@@ -323,7 +323,7 @@ class TemplateWriter {
 			.getTemplatesRelevantToTemplateList(Object.keys(secondOrderRelevantLookup))
 			.map((entry) => TemplatePath.addLeadingDotSlash(entry));
 		let secondOrderTemplates = Object.fromEntries(
-			Object.entries(secondOrderRelevantArray).map(([index, value]) => [value, true]),
+			secondOrderRelevantArray.map((value) => [value, true]),
 		);
 
 		for (let tmpl of templates) {

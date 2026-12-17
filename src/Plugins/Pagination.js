@@ -366,8 +366,7 @@ class Pagination {
 			// Previous method:
 			// let clonedData = DeepCopy(paginationData, parentData);
 
-			let { /*linkInstance,*/ rawPath, path, href, dir } =
-				await cloned.getOutputLocations(clonedData);
+			let { /*linkInstance,*/ rawPath, path, href } = await cloned.getOutputLocations(clonedData);
 			// TODO subdirectory to links if the site doesn’t live at /
 			if (rawPath) {
 				links.push(PathPrefixer.joinUrlParts("/", rawPath));

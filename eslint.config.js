@@ -34,7 +34,7 @@ export default [
 		rules: {
 			"no-async-promise-executor": "warn",
 			"no-prototype-builtins": "warn",
-			"no-unused-vars": "warn",
+			"no-unused-vars": ["warn", { ignoreRestSiblings: true }],
 			"@stylistic/js/space-unary-ops": "error",
 		},
 	},

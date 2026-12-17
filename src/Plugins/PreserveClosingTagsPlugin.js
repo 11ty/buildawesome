@@ -18,7 +18,7 @@ export function PreserveClosingTagsPlugin(eleventyConfig, options = {}) {
 
 	eleventyConfig.htmlTransformer.addPosthtmlPlugin(
 		"html",
-		function preserveClosingTagsPlugin(pluginOptions = {}) {
+		function preserveClosingTagsPlugin() {
 			return function (tree) {
 				tree.match(tagMatches, function (node) {
 					node.closeAs = "slash"; // close eligible tags as `<meta />` and not `<meta>`

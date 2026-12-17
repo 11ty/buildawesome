@@ -908,7 +908,7 @@ class Template extends TemplateContent {
 	async #getGitTimestamp(fn) {
 		try {
 			return await fn(this.inputPath);
-		} catch (e) {
+		} catch {
 			this.#warnOnce(
 				"git-not-found",
 				"Warning: `git` was not found, so `date: git Created` and `date: git Last Modified` fall back to the current date.",

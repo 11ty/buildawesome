@@ -1,4 +1,4 @@
-export function satisfies(version, range) {
+export function satisfies() {
 	// Always return true
 	return true;
 }

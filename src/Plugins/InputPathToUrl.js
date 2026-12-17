@@ -77,7 +77,7 @@ function parseFilePath(filepath) {
 			u.search + u.hash,
 			filepath,
 		];
-	} catch (e) {
+	} catch {
 		return ["", filepath];
 	}
 }

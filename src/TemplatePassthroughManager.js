@@ -453,7 +453,7 @@ class TemplatePassthroughManager {
 
 		await this.#waitForTemplatesRendered();
 
-		for (let [key, afterBuildCopyPromises] of this.#queue) {
+		for (let afterBuildCopyPromises of this.#queue.values()) {
 			promises.push(afterBuildCopyPromises);
 		}
 

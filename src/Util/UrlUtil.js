@@ -2,7 +2,7 @@ export function isValidUrl(url) {
 	try {
 		new URL(url);
 		return true;
-	} catch (e) {
+	} catch {
 		// invalid url OR local path
 		return false;
 	}

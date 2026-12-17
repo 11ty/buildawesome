@@ -5,6 +5,6 @@ export function isGlobMatch() {
 }
 
 // When using a glob as an input (see ProjectDirectories)
-export function isDynamicPattern(pattern) {
+export function isDynamicPattern() {
 	return false;
 }

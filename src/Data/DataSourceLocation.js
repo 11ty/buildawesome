@@ -87,7 +87,7 @@ export function restoreAttributeMarkers(content) {
 		}
 		try {
 			stashed = JSON.parse(decodeURIComponent(stash[3] ?? stash[4] ?? stash[5] ?? ""));
-		} catch (e) {
+		} catch {
 			stashed = {};
 		}
 		return tag.replace(ATTRIBUTE, (match, space, name, double, single, bare) => {

@@ -21,6 +21,7 @@ function addPathPrefixToUrl(url, pathPrefix, base) {
 
 // pathprefix is only used when overrideBase is a full URL
 function transformUrl(url, base, opts = {}) {
+	// eslint-disable-next-line no-unused-vars
 	let { pathPrefix, pageUrl, htmlContext } = opts;
 
 	// Warning, this will not work with HtmlTransformer, as we’ll receive "false" (string) here instead of `false` (boolean)

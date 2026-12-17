@@ -122,7 +122,7 @@ async function dynamicImportAbsolutePath(absolutePath, options = {}) {
 		}
 
 		urlPath = u.toString();
-	} catch (e) {
+	} catch {
 		urlPath = absolutePath;
 	}
 

@@ -185,12 +185,12 @@ export default class TemplateEngine {
 	}
 
 	/** @returns {boolean|undefined} */
-	permalinkNeedsCompilation(str) {
+	permalinkNeedsCompilation() {
 		return this.needsCompilation();
 	}
 
 	// whether or not compile is needed or can we return the plaintext?
-	needsCompilation(str) {
+	needsCompilation() {
 		return true;
 	}
 

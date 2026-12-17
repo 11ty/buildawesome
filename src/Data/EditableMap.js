@@ -131,7 +131,7 @@ function getEditableValues(data, editable) {
 		}
 		try {
 			values[key] = JSON.parse(JSON.stringify(value));
-		} catch (e) {
+		} catch {
 			// Not JSON (circular, say): left out
 		}
 	}

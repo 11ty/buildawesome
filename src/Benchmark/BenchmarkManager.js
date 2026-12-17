@@ -1,4 +1,3 @@
-import ConsoleLogger from "../Util/ConsoleLogger.js";
 import BenchmarkGroup from "./BenchmarkGroup.js";
 
 class BenchmarkManager {
@@ -22,7 +21,7 @@ class BenchmarkManager {
 		return new Date().getTime();
 	}
 
-	/** @param {ConsoleLogger=} logger */
+	/** @param {import("../Util/ConsoleLogger.js").default=} logger */
 	setLogger(logger) {
 		if (!logger) {
 			return;
