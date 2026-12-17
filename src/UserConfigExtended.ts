@@ -33,6 +33,16 @@ export interface HtmlTransformer {
 	remove(extensions: string, match: Function): void;
 }
 
+// Public shape of `AsyncEventEmitter`, which extends `node:events` and would leak Node types.
+export interface UserConfigEvents {
+	on(eventName: string, callback: (...args: any[]) => unknown): UserConfigEvents;
+	once(eventName: string, callback: (...args: any[]) => unknown): UserConfigEvents;
+	off(eventName: string, callback: (...args: any[]) => unknown): UserConfigEvents;
+	emit(eventName: string, ...args: any[]): Promise<any[]>;
+	emitLazy(eventName: string, ...args: any[]): Promise<any>;
+	setHandlerMode(mode: "parallel" | "sequential"): void;
+}
+
 declare module "./UserConfig.js" {
 	export default interface UserConfig {
 		addBundle(name: string, options?: BundleOptions): void;

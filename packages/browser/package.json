@@ -16,15 +16,34 @@
   ],
   "main": "./dist/core-minimal.js",
   "exports": {
-    ".": "./dist/core-minimal.js",
-    "./core-fs": "./dist/core-fs.js",
-    "./liquid": "./dist/formats/liquid.js",
-    "./njk": "./dist/formats/nunjucks.js",
-    "./md": "./dist/formats/markdown.js",
-    "./i18n": "./dist/plugins/plugin-i18n.js"
+    ".": {
+      "types": "./types/index.d.ts",
+      "default": "./dist/core-minimal.js"
+    },
+    "./core-fs": {
+      "types": "./types/core-fs.d.ts",
+      "default": "./dist/core-fs.js"
+    },
+    "./liquid": {
+      "types": "./types/liquid.d.ts",
+      "default": "./dist/formats/liquid.js"
+    },
+    "./njk": {
+      "types": "./types/njk.d.ts",
+      "default": "./dist/formats/nunjucks.js"
+    },
+    "./md": {
+      "types": "./types/md.d.ts",
+      "default": "./dist/formats/markdown.js"
+    },
+    "./i18n": {
+      "types": "./types/i18n.d.ts",
+      "default": "./dist/plugins/plugin-i18n.js"
+    }
   },
   "files": [
-    "./dist/**/*.js"
+    "./dist/**/*.js",
+    "./types/*.d.ts"
   ],
   "license": "MIT",
   "dependencies": {

@@ -93,7 +93,7 @@ export default class UserConfig {
 	markdownTemplateEngine;
 	/** @type {string|undefined} */
 	htmlTemplateEngine;
-	/** @type {EventEmitter} */
+	/** @type {import("./UserConfigExtended.js").UserConfigEvents} */
 	events;
 	/** @type {BenchmarkManager} */
 	benchmarkManager;
@@ -226,8 +226,9 @@ export default class UserConfig {
 	reset() {
 		debug("Resetting EleventyConfig to initial values.");
 
-		this.events = new EventEmitter();
-		this.events.setMaxListeners(25); // defaults to 10
+		let events = new EventEmitter();
+		events.setMaxListeners(25); // defaults to 10
+		this.events = events;
 
 		this.benchmarkManager = new BenchmarkManager();
 
