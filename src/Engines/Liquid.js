@@ -373,6 +373,8 @@ export default class Liquid extends TemplateEngine {
 
 					// `registerTag` drops methods other than `parse`/`render` from plain tag objects
 					this.arguments = () => Liquid.argumentTokens(this);
+					// Generator to match the liquidjs `Tag#children` interface, which built-in tags also implement without `yield`.
+					// eslint-disable-next-line require-yield
 					this.children = function* () {
 						return this.templates;
 					};

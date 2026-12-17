@@ -109,7 +109,6 @@ class TemplateConfig {
 	#templateFormats;
 	#cliTemplateFormats;
 	#runMode;
-	#configManuallyDefined = false;
 	/** @type {UserConfig} */
 	#userConfig = new UserConfig();
 	#existsCache = new ExistsCache();
@@ -159,7 +158,7 @@ class TemplateConfig {
 	}
 
 	#addInternalEventListeners() {
-		this.userConfig.events.on("buildawesome#templatemodified", (inputPath, metadata = {}) => {
+		this.userConfig.events.on("buildawesome#templatemodified", (inputPath) => {
 			// Issue #3569, the file may have been added (or deleted)
 			this.#existsCache.delete(inputPath);
 		});
@@ -279,7 +278,6 @@ class TemplateConfig {
 
 	// A path, a list of paths (`auto` among them for the default names), or falsy for no config file
 	#setConfigEntries(paths) {
-		this.#configManuallyDefined = true;
 		this.#activeConfigPaths = undefined;
 		this.#configEntries = (Array.isArray(paths) ? paths : [paths]).filter(
 			(path) => typeof path === "string" && path !== "",
@@ -511,7 +509,7 @@ class TemplateConfig {
 
 	async #requireConfigFile(path) {
 		let localConfig;
-		let exportedConfig = {};
+		let exportedConfig;
 
 		debug(`Merging default config with ${path}`);
 		try {
