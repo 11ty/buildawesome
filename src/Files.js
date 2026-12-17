@@ -6,7 +6,7 @@ import { TemplatePath } from "@11ty/eleventy-utils";
 import { createDebug } from "./Util/DebugLogUtil.js";
 import DirContains from "./Util/DirContains.js";
 import TemplateGlob from "./TemplateGlob.js";
-import { createIgnoreMatcher, hasNegatedPattern } from "./Util/GlobMatcher.js";
+import { createIgnoreMatcher, hasNegatedPattern, isDynamicPattern } from "./Util/GlobMatcher.js";
 import checkPassthroughCopyBehavior from "./Util/PassthroughCopyBehaviorCheck.js";
 import { getTemplateSidecarPath, isSidecarPath } from "./Data/Editable.js";
 
@@ -257,7 +257,8 @@ export class Files {
 					let path = TemplateGlob.normalizePath(dir, "/", line.slice(negation.length));
 					path = TemplatePath.addLeadingDotSlash(TemplatePath.relativePath(path));
 
-					if (this.templateConfig.existsCache.isDirectory(path)) {
+					// A glob is never a directory, and walking it would cache listings that `buildawesome.before` may change.
+					if (!isDynamicPattern(path) && this.templateConfig.existsCache.isDirectory(path)) {
 						return negation + path + "/**";
 					}
 					return negation + path;

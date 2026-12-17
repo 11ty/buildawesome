@@ -557,3 +557,20 @@ test("Negations are kept in ignore content with the experimental flag", async (t
     ["./hello", "!./testing"]
   );
 });
+
+test("Glob lines in ignore content skip the directory check, #4482", async (t) => {
+  let templateConfig = new TemplateConfig();
+  let projectDirs = new ProjectDirectories();
+  projectDirs.setViaConfigObject({
+    input: "test/stubs"
+  });
+  let $config = await getTemplateConfigInstance(templateConfig, projectDirs);
+  let { eleventyFiles: evf } = getEleventyFilesInstance([], $config);
+
+  let before = templateConfig.existsCache.lookupCount;
+  t.assert.deepStrictEqual(
+    evf.normalizeIgnoreContent("./", "test/stubs-4439/site/**/*.md"),
+    ["./test/stubs-4439/site/**/*.md"]
+  );
+  t.assert.strictEqual(templateConfig.existsCache.lookupCount, before);
+});

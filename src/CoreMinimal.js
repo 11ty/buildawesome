@@ -947,6 +947,8 @@ Verbose Output: ${this.verboseMode}`;
 			};
 
 			await this.config.events.emit("buildawesome.before", eventsArg);
+			// Listeners can create files or directories (e.g. generated passthrough copy sources), so cached listings are stale.
+			this.eleventyConfig.existsCache.reset();
 
 			let promise;
 			if (to === "fs") {

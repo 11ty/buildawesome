@@ -92,3 +92,30 @@ test("resolve allows names that differ only by case with allowCaseCollisions #42
   t.assert.strictEqual(cache.resolve("./test/_issues/4224/_includes/base.vzome"), "./test/_issues/4224/_includes/base.vzome");
   t.assert.strictEqual(cache.resolve("./test/_issues/4224/_includes/BASE.VZOME"), undefined);
 });
+
+test("Path forms share one entry", async t => {
+  let cache = new ExistsCache();
+  t.assert.strictEqual(cache.exists("test/stubs"), true);
+  let lookups = cache.lookupCount;
+  t.assert.strictEqual(cache.exists("./test/stubs"), true);
+  t.assert.strictEqual(cache.exists("./test/stubs/"), true);
+  t.assert.strictEqual(cache.exists("test/stubs/"), true);
+  t.assert.strictEqual(cache.size, 1);
+  t.assert.strictEqual(cache.isDirectory("test/stubs"), true);
+  t.assert.strictEqual(cache.isDirectory("./test/stubs/"), true);
+  t.assert.strictEqual(cache.lookupCount, lookups + 1);
+  t.assert.strictEqual(cache.has("./test/stubs/"), true);
+});
+
+test("delete forgets every path form", async t => {
+  let cache = new ExistsCache();
+  cache.set("test/stubs/does-not-exist.md", true);
+  cache.set("test/stubs/", false);
+  t.assert.strictEqual(cache.exists("./test/stubs/does-not-exist.md"), true);
+  t.assert.strictEqual(cache.isDirectory("./test/stubs"), false);
+
+  cache.delete("./test/stubs/does-not-exist.md");
+  cache.delete("test/stubs");
+  t.assert.strictEqual(cache.exists("test/stubs/does-not-exist.md"), false);
+  t.assert.strictEqual(cache.isDirectory("./test/stubs/"), true);
+});

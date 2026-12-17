@@ -26,20 +26,33 @@ class ExistsCache {
 		return this.#exists.size;
 	}
 
+	// `x`, `./x` and `./x/` share one entry
+	static #key(filePath) {
+		let key = TemplatePath.standardizeFilePath(filePath);
+		return key.length > 1 && key !== "./" ? key.replace(/\/+$/, "") : key;
+	}
+
 	has(path) {
-		return this.#exists.has(path);
+		return this.#exists.has(ExistsCache.#key(path));
 	}
 
 	set(filePath, isExist) {
-		this.#exists.set(TemplatePath.addLeadingDotSlash(filePath), Boolean(isExist));
+		this.#exists.set(ExistsCache.#key(filePath), Boolean(isExist));
 		this.#deleteListings(filePath);
 	}
 
 	// Looked up again next time, e.g. a file added or deleted while watching
+	// Ancestors too, since an added file means its folders now exist
 	delete(filePath) {
-		for (let key of [filePath, TemplatePath.addLeadingDotSlash(filePath)]) {
+		let key = ExistsCache.#key(filePath);
+		for (;;) {
 			this.#exists.delete(key);
 			this.#dirs.delete(key);
+			let parent = ExistsCache.#key(path.dirname(key));
+			if (parent === key) {
+				break;
+			}
+			key = parent;
 		}
 		this.#deleteListings(filePath);
 	}
@@ -138,19 +151,21 @@ class ExistsCache {
 
 	// Exact casing on every OS
 	exists(filePath) {
-		if (!this.#exists.has(filePath)) {
-			let exists = Boolean(filePath) && this.#walk(filePath, { caseSensitive: true }) !== undefined;
-
-			// mark for next time
-			this.#exists.set(filePath, exists);
-
-			return exists;
+		if (!filePath) {
+			return false;
 		}
 
-		return this.#exists.get(filePath);
+		let key = ExistsCache.#key(filePath);
+		if (!this.#exists.has(key)) {
+			// mark for next time
+			this.#exists.set(key, this.#walk(filePath, { caseSensitive: true }) !== undefined);
+		}
+
+		return this.#exists.get(key);
 	}
 
 	// Returns the path with on-disk casing; throws when names differ only by case
+	// Keyed by the raw path, since the result keeps the caller’s form (e.g. a leading `./`)
 	resolve(filePath) {
 		if (filePath) {
 			if (!this.#resolved.has(filePath)) {
@@ -165,17 +180,14 @@ class ExistsCache {
 			return false;
 		}
 
-		if (!this.#dirs.has(path)) {
-			let isDir = statSync(path).isDirectory();
+		let key = ExistsCache.#key(path);
+		if (!this.#dirs.has(key)) {
 			this.lookupCount++;
-
 			// mark for next time
-			this.#dirs.set(path, isDir);
-
-			return isDir;
+			this.#dirs.set(key, statSync(path).isDirectory());
 		}
 
-		return this.#dirs.get(path);
+		return this.#dirs.get(key);
 	}
 }
 
