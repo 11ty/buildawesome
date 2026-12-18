@@ -75,7 +75,7 @@
     "events": "^3.3.0",
     "memfs": "^4.80.1",
     "path": "^0.12.7",
-    "playwright": "^1.65.2",
+    "playwright": "^1.66.0",
     "vitest": "^5.1.2"
   }
 }
