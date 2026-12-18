@@ -153,7 +153,8 @@ test("Eleventy file watching", async (t) => {
   t.assert.strictEqual(ignores.includes("**/node_modules/**"), true);
   t.assert.strictEqual(ignores.includes("test/stubs/_site/**"), true);
   t.assert.strictEqual(ignores.includes("./.git/**"), true);
-  t.assert.strictEqual(projectIgnores.includes(".cache"), true);
+  // `.cache` becomes `.cache/**` when a build has left the directory on disk
+  t.assert.strictEqual(projectIgnores.some((i) => i === ".cache" || i === ".cache/**"), true);
 });
 
 test("Eleventy file watching (don’t watch deps of passthrough copy .js files)", async (t) => {
@@ -202,7 +203,8 @@ test("Eleventy file watching (no JS dependencies)", async (t) => {
   t.assert.strictEqual(ignores.includes("**/node_modules/**"), true);
   t.assert.strictEqual(ignores.includes("test/stubs/_site/**"), true);
   t.assert.strictEqual(ignores.includes("./.git/**"), true);
-  t.assert.strictEqual(projectIgnores.includes(".cache"), true);
+  // `.cache` becomes `.cache/**` when a build has left the directory on disk
+  t.assert.strictEqual(projectIgnores.some((i) => i === ".cache" || i === ".cache/**"), true);
 });
 
 test("Eleventy set input/output, one file input", async (t) => {
