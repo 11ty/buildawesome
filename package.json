@@ -143,7 +143,7 @@
 	"dependencies": {
 		"@11ty/chokidar-with-glob-support": "^3.0.0",
 		"@11ty/dependency-tree": "^5.0.0-alpha.3",
-		"@11ty/eleventy-dev-server": "^3.0.0-alpha.19",
+		"@11ty/eleventy-dev-server": "^3.0.0-alpha.20",
 		"@11ty/eleventy-plugin-bundle": "^4.1.0",
 		"@11ty/eleventy-utils": "^3.1.0",
 		"@11ty/gray-matter": "^3.1.1",
