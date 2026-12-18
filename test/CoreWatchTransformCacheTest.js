@@ -156,6 +156,36 @@ describe("Watch transform cache", { concurrency: true }, () => {
     t.assert.strictEqual(fs.readFileSync(path.join(dir, "_site/first/index.html"), "utf8"), "<style>b{}</style>");
   });
 
+  test("The data map of a cached page is reused when its transforms add to a bundle", async (t) => {
+    let dir = createProject("data-map-bundle");
+    fs.writeFileSync(
+      path.join(dir, "_includes/layout.njk"),
+      "{{ content | safe }}<style>{% getBundle \"css\" %}</style>",
+    );
+    let config = ($config) => {
+      $config.addBundle("css", { delayed: true });
+      $config.addExperimentalBehavior(FLAG);
+      $config.on(DATA_MAP_EVENT, () => {});
+      $config.htmlTransformer.addPosthtmlPlugin("html", (context) => (tree) => {
+        $config.getBundleManagers().css.addToPage(context.url, "h1{}");
+        return tree;
+      });
+    };
+    globalThis.__dataMapBundleConfig = config;
+    fs.writeFileSync(
+      path.join(dir, "eleventy.config.js"),
+      "export default function($config) { globalThis.__dataMapBundleConfig($config); };",
+    );
+    let { elev, transformed } = await getWatchInstance(dir);
+
+    transformed.length = 0;
+    fs.writeFileSync(path.join(dir, "first.njk"), "---\nlayout: layout.njk\ntitle: Changed\n---\n<h1>{{ title }}</h1>");
+    await elev.triggerWatchRunForPath(`./${dir}/first.njk`);
+
+    t.assert.deepStrictEqual(transformed, ["/first/", "/first/"]);
+    t.assert.match(fs.readFileSync(path.join(dir, "_site/second/index.html"), "utf8"), /<style>h1\{\}<\/style>/);
+  });
+
   test("The data map is reused when unchanged and rendered again when changed", async (t) => {
     let dir = createProject("data-map");
     let { elev, maps, transformed } = await getWatchInstance(dir, ($config, { maps }) => {

@@ -799,3 +799,35 @@ test("A computed value is edited as its `source`, the value named like it, or th
   t.assert.match(maps["/posts/two/"], new RegExp(`<h2>\\{via::${two}::title::12::title::readonly::headline\\}</h2>`));
   t.assert.strictEqual(values["/posts/two/"][`${two}#title`], "Two");
 });
+
+test("Code a page adds to a bundle is output without markers, in the page and its data map", async (t) => {
+  let dir = "test/_generated/data-map-bundle";
+  fs.rmSync(dir, { recursive: true, force: true });
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  fs.mkdirSync(`${dir}/_includes`, { recursive: true });
+  fs.writeFileSync(`${dir}/eleventy.config.js`, `export default function($config) { $config.addBundle("css"); };`);
+  fs.writeFileSync(
+    `${dir}/_includes/layout.njk`,
+    `{% css %}b{color:{{ color }}}{% endcss %}<style>{% getBundle "css" %}</style>{{ content | safe }}`,
+  );
+  fs.writeFileSync(
+    `${dir}/index.njk`,
+    "---\ncolor: red\nlayout: layout.njk\n---\n{% css %}a{color:{{ color }}}{% endcss %}<p>{{ color }}</p>",
+  );
+
+  let maps = {};
+  let elev = new Eleventy(dir, `${dir}/_site`, {
+    configPath: `${dir}/eleventy.config.js`,
+    config(eleventyConfig) {
+      eleventyConfig.addExperimentalBehavior(FLAG);
+      collectDataMaps(eleventyConfig, maps);
+    },
+  });
+  elev.disableLogger();
+  await elev.write();
+
+  let style = "<style>a{color:red}\nb{color:red}</style>";
+  t.assert.strictEqual(fs.readFileSync(`${dir}/_site/index.html`, "utf8"), `${style}<p>red</p>`);
+  t.assert.ok(maps["/"].includes(style));
+  t.assert.match(maps["/"], /<p>\{via::[^}]*::color::3::/);
+});

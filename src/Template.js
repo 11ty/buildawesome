@@ -179,6 +179,7 @@ class Template extends TemplateContent {
 	#cacheRenderedPromise;
 	#cacheRenderedTransformsAndLayoutsPromise;
 	#dataMapPromise;
+	#resetToPageBundles;
 	#layoutDataCascade;
 	#preprocessors;
 	#preprocessorCache;
@@ -287,6 +288,7 @@ class Template extends TemplateContent {
 			this.#cacheRenderedPromise = undefined;
 			this.#cacheRenderedTransformsAndLayoutsPromise = undefined;
 			this.#dataMapPromise = undefined;
+			this.#resetToPageBundles = undefined;
 		}
 	}
 
@@ -741,11 +743,7 @@ class Template extends TemplateContent {
 		}
 
 		let url = pageEntry.data.page?.url;
-		let bundles = this.#getPageBundles(url).map(({ manager, buckets }) => [
-			manager,
-			buckets &&
-				Object.fromEntries(Object.entries(buckets).map(([bucket, set]) => [bucket, new Set(set)])),
-		]);
+		let restoreBundles = this.snapshotPageBundles(url);
 		try {
 			let fn = await tr.getCompiledTemplate(str);
 			let html = await fn(pageEntry.data);
@@ -757,16 +755,7 @@ class Template extends TemplateContent {
 			let body = String(transformed).match(/<body[^>]*>([\s\S]*)<\/body>/i);
 			return body ? body[1] : String(transformed);
 		} finally {
-			for (let [manager, pages] of bundles) {
-				if (!manager.pages || url === undefined) {
-					continue;
-				}
-				if (pages) {
-					manager.pages[url] = pages;
-				} else {
-					delete manager.pages[url];
-				}
-			}
+			restoreBundles();
 		}
 	}
 
@@ -775,6 +764,33 @@ class Template extends TemplateContent {
 		return Object.entries(this.eleventyConfig.userConfig.getBundleManagers?.() ?? {}).map(
 			([name, manager]) => ({ name, manager, buckets: manager.pages?.[url] }),
 		);
+	}
+
+	// Returns a function that puts the bundled code of the page at `url` back as it is now
+	snapshotPageBundles(url) {
+		let copy = (buckets) =>
+			buckets &&
+			Object.fromEntries(Object.entries(buckets).map(([bucket, code]) => [bucket, new Set(code)]));
+		let bundles = this.#getPageBundles(url).map(({ manager, buckets }) => [manager, copy(buckets)]);
+
+		return () => {
+			for (let [manager, buckets] of bundles) {
+				if (!manager.pages || url === undefined) {
+					continue;
+				}
+				if (buckets) {
+					// Copied again, as transforms change them (e.g. hoisting)
+					manager.pages[url] = copy(buckets);
+				} else {
+					delete manager.pages[url];
+				}
+			}
+		};
+	}
+
+	// The bundled code the page’s own transforms started from, for its data map’s
+	resetToPageBundles() {
+		this.#resetToPageBundles?.();
 	}
 
 	async runTransforms(str, pageEntry) {
@@ -1331,6 +1347,10 @@ class Template extends TemplateContent {
 			content = await layout.renderLayoutPageEntry(pageEntry);
 		} else {
 			content = pageEntry.templateContent;
+		}
+
+		if (wantsDataMaps(this.config)) {
+			this.#resetToPageBundles = this.snapshotPageBundles(pageEntry.data.page?.url);
 		}
 
 		let cache = this.#getTransformCache(pageEntry, content);

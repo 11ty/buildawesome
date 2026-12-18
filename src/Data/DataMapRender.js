@@ -56,10 +56,14 @@ export async function renderDataMapContent(template, fn, data) {
 		templateData.getGlobalDataCascade(),
 	);
 	dataCascade.assignFromUpstreamDataCascade(templateData.getCollectionsDataCascade());
+	// Code it adds to bundles is marked, and would be output by the page
+	let restoreBundles = template.snapshotPageBundles(data.page?.url);
 	try {
 		return await fn(DataMap.create(data, dataCascade.getLocations()));
 	} catch (e) {
 		return e;
+	} finally {
+		restoreBundles();
 	}
 }
 
@@ -78,6 +82,9 @@ async function render(template, pageEntry, getTransformCache) {
 		content = template.getDataMapContent(pageEntry.data);
 	}
 
+	// Not the code this render’s layouts added (marked), nor what the page’s transforms did: a cached page ran none
+	template.resetToPageBundles();
+
 	content = stashAttributeMarkers(content);
 	let cache = getTransformCache(content);
 	let cached = cache?.instance.getDataMap(pageEntry.outputPath, cache.hash);
@@ -94,6 +101,7 @@ async function render(template, pageEntry, getTransformCache) {
 
 // A page’s data map, or a `DataMapFailure`: a development aid, so it never fails the build
 export async function renderDataMap(template, pageEntry, getTransformCache) {
+	let restoreBundles = template.snapshotPageBundles(pageEntry.url);
 	try {
 		return await render(template, pageEntry, getTransformCache);
 	} catch (e) {
@@ -107,6 +115,8 @@ export async function renderDataMap(template, pageEntry, getTransformCache) {
 		);
 		// Still sent to the dev server, which drops the page’s previous map and says why
 		return new DataMapFailure(error);
+	} finally {
+		restoreBundles();
 	}
 }
 
