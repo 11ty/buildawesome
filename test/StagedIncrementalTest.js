@@ -2,6 +2,7 @@ import test, { describe } from "node:test";
 import fs from "node:fs";
 import path from "node:path";
 import Eleventy from "../src/Core.js";
+import { DATA_MAP_EVENT } from "../src/Data/DataSourceLocation.js";
 import { EDITING_FLAG } from "../src/Data/Editable.js";
 
 const ROOT = "test/_generated/staged-incremental";
@@ -179,6 +180,26 @@ describe("Staged incremental builds", { concurrency: true }, () => {
 
     await trigger("posts/a.njk", fs.readFileSync(path.join(dir, "posts/a.njk"), "utf8").replace("title: A", "title: Z"));
     t.assert.deepStrictEqual(results, [["/list-1/", "/list-2/", "/list-3/", "/posts/a/"]]);
+  });
+
+  test("Each stage emits data maps only for the pages it writes", async (t) => {
+    let dir = createProject("data-maps");
+    let stages = [[]];
+    let { trigger } = await getWatchInstance(dir, {
+      config($config) {
+        $config.on(DATA_MAP_EVENT, ({ url, content }) => stages.at(-1).push([url, content]));
+        $config.on("buildawesome.afterprimary", () => stages.push([]));
+      },
+    });
+
+    stages = [[]];
+    await trigger("posts/a.njk", fs.readFileSync(path.join(dir, "posts/a.njk"), "utf8").replace("title: A", "title: Z"));
+
+    t.assert.deepStrictEqual(stages.map((maps) => maps.map(([url]) => url).sort()), [
+      ["/posts/a/"],
+      ["/list-1/", "/list-2/", "/list-3/"],
+    ]);
+    t.assert.ok(stages.flat().every(([, content]) => content.startsWith("{via-version::")));
   });
 
   test("Without the feature, an incremental build writes and reloads once", async (t) => {

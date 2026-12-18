@@ -1379,6 +1379,11 @@ class Template extends TemplateContent {
 		}
 
 		let template = pageEntry.template;
+		// Not written in this stage or build, so its previous map stands
+		if (template.isDryRun && template.isIncremental) {
+			return;
+		}
+
 		// @cachedproperty
 		if (!template.#dataMapPromise) {
 			template.#dataMapPromise = renderDataMap(template, pageEntry, (content) =>

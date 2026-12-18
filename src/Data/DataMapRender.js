@@ -69,11 +69,6 @@ async function render(template, pageEntry, getTransformCache) {
 		return;
 	}
 
-	// Don’t run linters/transforms/layouts if we didn’t render (via incremental)!
-	if (template.isDryRun && template.isIncremental) {
-		return template.getDataMapContent(pageEntry.data);
-	}
-
 	let content;
 	let layoutKey = pageEntry.data[template.config.keys.layout];
 	if (template.engine.useLayouts() && layoutKey) {
