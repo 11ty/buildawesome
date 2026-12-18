@@ -2,6 +2,7 @@ import { isPlainObject, TemplatePath } from "@11ty/eleventy-utils";
 
 import Template from "./Template.js";
 import TemplateCollection from "./TemplateCollection.js";
+import { renderPreview } from "./TemplatePreview.js";
 import ErrorUtil from "./Errors/ErrorUtil.js";
 import BaseError from "./Errors/BaseError.js";
 import UsingCircularTemplateContentReferenceError from "./Errors/UsingCircularTemplateContentReferenceError.js";
@@ -478,7 +479,7 @@ class TemplateMap {
 		for (let entry of this.getMap()) {
 			let page = entry._pages?.find((page) => page.url === url);
 			if (page) {
-				return entry.template.renderPreview(page, body, options);
+				return renderPreview(entry.template, page, body, options);
 			}
 		}
 	}

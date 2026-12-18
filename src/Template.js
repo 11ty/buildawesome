@@ -8,7 +8,6 @@ import chalk from "./Adapters/Packages/chalk.js";
 import { createDebug } from "./Util/DebugLogUtil.js";
 import { getCreatedTimestamp, getUpdatedTimestamp } from "./Util/Git.js";
 import TemplateContent from "./TemplateContent.js";
-import TemplateRender from "./TemplateRender.js";
 import { wantsDataMaps } from "./Data/DataSourceLocation.js";
 import { emitDataMap, renderDataMap } from "./Data/DataMapRender.js";
 import { mergeTemplateLocations } from "./Data/TemplateLocations.js";
@@ -23,6 +22,7 @@ import TemplateContentUnrenderedTemplateError from "./Errors/TemplateContentUnre
 import BaseError from "./Errors/BaseError.js";
 import { fromISOtoDateUTC } from "./Util/DateParse.js";
 import ReservedData from "./Util/ReservedData.js";
+import { getPageBundles, snapshotPageBundles } from "./Util/PageBundles.js";
 import TransformsUtil from "./Util/TransformsUtil.js";
 import { FileSystemUtilities } from "./Util/FileSystemUtilities.js";
 import { TemplatePreprocessors } from "./TemplatePreprocessors.js";
@@ -730,64 +730,6 @@ class Template extends TemplateContent {
 		this.transforms = transforms;
 	}
 
-	/* A body as this page renders it, with its data and transforms but no layout, for the editor’s preview. Its own
-	 * TemplateRender, so the page’s engine override and compile cache are left alone, and the page’s bundles as they were
-	 */
-	async renderPreview(pageEntry, str, { engineOverride } = {}) {
-		let tr = new TemplateRender(this.inputPath, this.eleventyConfig);
-		tr.extensionMap = this.extensionMap;
-		await tr.init();
-		let override = engineOverride ?? this.getEngineOverride(pageEntry.data);
-		if (override !== undefined) {
-			await tr.setEngineOverride(override);
-		}
-
-		let url = pageEntry.data.page?.url;
-		let restoreBundles = this.snapshotPageBundles(url);
-		try {
-			let fn = await tr.getCompiledTemplate(str);
-			let html = await fn(pageEntry.data);
-			// In a document, for transforms that look for one
-			let transformed = await this.runTransforms(
-				`<!doctype html><html><head></head><body>${html}</body></html>`,
-				pageEntry,
-			);
-			let body = String(transformed).match(/<body[^>]*>([\s\S]*)<\/body>/i);
-			return body ? body[1] : String(transformed);
-		} finally {
-			restoreBundles();
-		}
-	}
-
-	// Each bundle manager, with the code the page at `url` added to it by bucket
-	#getPageBundles(url) {
-		return Object.entries(this.eleventyConfig.userConfig.getBundleManagers?.() ?? {}).map(
-			([name, manager]) => ({ name, manager, buckets: manager.pages?.[url] }),
-		);
-	}
-
-	// Returns a function that puts the bundled code of the page at `url` back as it is now
-	snapshotPageBundles(url) {
-		let copy = (buckets) =>
-			buckets &&
-			Object.fromEntries(Object.entries(buckets).map(([bucket, code]) => [bucket, new Set(code)]));
-		let bundles = this.#getPageBundles(url).map(({ manager, buckets }) => [manager, copy(buckets)]);
-
-		return () => {
-			for (let [manager, buckets] of bundles) {
-				if (!manager.pages || url === undefined) {
-					continue;
-				}
-				if (buckets) {
-					// Copied again, as transforms change them (e.g. hoisting)
-					manager.pages[url] = copy(buckets);
-				} else {
-					delete manager.pages[url];
-				}
-			}
-		};
-	}
-
 	// The bundled code the page’s own transforms started from, for its data map’s
 	resetToPageBundles() {
 		this.#resetToPageBundles?.();
@@ -1350,7 +1292,7 @@ class Template extends TemplateContent {
 		}
 
 		if (wantsDataMaps(this.config)) {
-			this.#resetToPageBundles = this.snapshotPageBundles(pageEntry.data.page?.url);
+			this.#resetToPageBundles = snapshotPageBundles(this.eleventyConfig, pageEntry.data.page?.url);
 		}
 
 		let cache = this.#getTransformCache(pageEntry, content);
@@ -1381,7 +1323,7 @@ class Template extends TemplateContent {
 		let url = pageEntry.data.page?.url;
 		// Bundle plugin transforms output the code a page added, which isn’t in its content
 		let bundles = {};
-		for (let { name, buckets } of this.#getPageBundles(url)) {
+		for (let { name, buckets } of getPageBundles(this.eleventyConfig, url)) {
 			if (buckets) {
 				bundles[name] = Object.entries(buckets).map(([bucket, code]) => [bucket, Array.from(code)]);
 			}

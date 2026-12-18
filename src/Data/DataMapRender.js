@@ -1,6 +1,7 @@
 import { parse } from "node:path";
 
 import ErrorUtil from "../Errors/ErrorUtil.js";
+import { snapshotPageBundles } from "../Util/PageBundles.js";
 import {
 	DATA_MAP_EVENT,
 	DataMap,
@@ -57,7 +58,7 @@ export async function renderDataMapContent(template, fn, data) {
 	);
 	dataCascade.assignFromUpstreamDataCascade(templateData.getCollectionsDataCascade());
 	// Code it adds to bundles is marked, and would be output by the page
-	let restoreBundles = template.snapshotPageBundles(data.page?.url);
+	let restoreBundles = snapshotPageBundles(template.eleventyConfig, data.page?.url);
 	try {
 		return await fn(DataMap.create(data, dataCascade.getLocations()));
 	} catch (e) {
@@ -101,7 +102,7 @@ async function render(template, pageEntry, getTransformCache) {
 
 // A page’s data map, or a `DataMapFailure`: a development aid, so it never fails the build
 export async function renderDataMap(template, pageEntry, getTransformCache) {
-	let restoreBundles = template.snapshotPageBundles(pageEntry.url);
+	let restoreBundles = snapshotPageBundles(template.eleventyConfig, pageEntry.url);
 	try {
 		return await render(template, pageEntry, getTransformCache);
 	} catch (e) {
