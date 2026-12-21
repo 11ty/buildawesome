@@ -128,16 +128,17 @@ export default class TemplateEngine {
 		if (isOverrideViaSetLibrary) {
 			AMENDED_INSTANCES.add(engineLib);
 		}
-		debug(
-			"Running amendLibrary for %o (number of amendments: %o)",
-			this.name,
-			this.config.libraryAmendments[this.name]?.length,
-		);
+		let amendments = this.getLibraryAmendments();
+		debug("Running amendLibrary for %o (number of amendments: %o)", this.name, amendments.length);
 
-		for (let amendment of this.config.libraryAmendments[this.name] || []) {
+		for (let amendment of amendments) {
 			// TODO it’d be nice if this were async friendly
 			amendment(engineLib);
 		}
+	}
+
+	getLibraryAmendments() {
+		return this.config.libraryAmendments[this.name] || [];
 	}
 
 	getEngineLib() {

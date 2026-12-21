@@ -6,7 +6,8 @@ export default class CustomEngine extends TemplateEngine {
 		super(name, eleventyConfig);
 
 		this.entry = this.getExtensionMapEntry();
-		this.needsInit = "init" in this.entry && typeof this.entry.init === "function";
+		this.needsInit =
+			typeof this.entry.init === "function" || typeof this.entry.getLibrary === "function";
 
 		this.setDefaultEngine(undefined);
 	}
@@ -116,24 +117,37 @@ export default class CustomEngine extends TemplateEngine {
 		await this._runningInit();
 	}
 
+	// Amendments may be keyed to the extension or the alias key
+	getLibraryAmendments() {
+		let keys = new Set([this.entry.key, this.entry.aliasKey].filter(Boolean));
+		return Array.from(keys).flatMap((key) => this.config.libraryAmendments[key] || []);
+	}
+
+	async #init() {
+		if (typeof this.entry.init === "function") {
+			let bench = this.benchmarks.aggregate.get(`Engine (${this.name}) Init`);
+			bench.before();
+			await this.entry.init.bind({
+				config: this.config,
+				bench: this.benchmarks.aggregate,
+			})();
+			bench.after();
+		}
+
+		if (typeof this.entry.getLibrary === "function") {
+			// Libraries from plugins are user-provided, so skip amendments on rebuilds that reuse an instance (#3816)
+			this.setEngineLib(await this.entry.getLibrary(), true);
+		}
+	}
+
 	// If we init from multiple places, wait for the first init to finish before continuing on.
 	async _runningInit() {
 		if (this.needsInit) {
 			if (!this._initing) {
-				this._initBench = this.benchmarks.aggregate.get(`Engine (${this.name}) Init`);
-				this._initBench.before();
-				this._initing = this.entry.init.bind({
-					config: this.config,
-					bench: this.benchmarks.aggregate,
-				})();
+				this._initing = this.#init();
 			}
 			await this._initing;
 			this.needsInit = false;
-
-			if (this._initBench) {
-				this._initBench.after();
-				this._initBench = undefined;
-			}
 		}
 	}
 
