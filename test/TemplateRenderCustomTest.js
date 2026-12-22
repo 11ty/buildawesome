@@ -158,26 +158,7 @@ test("Custom Sass Render", async (t) => {
         compile: function (str, inputPath) {
           // TODO declare data variables as SASS variables?
           return async function (data) {
-            return new Promise(function (resolve, reject) {
-              sass.render(
-                {
-                  data: str,
-                  includePaths: [tr.inputDir, tr.includesDir],
-                  style: "expanded",
-                  indentType: "space",
-                  // TODO
-                  // sourcemap: "file",
-                  outFile: "test_this_is_to_not_write_a_file.css",
-                },
-                function (error, result) {
-                  if (error) {
-                    reject(error);
-                  } else {
-                    resolve(result.css.toString("utf8"));
-                  }
-                },
-              );
-            });
+            return sass.compileString(str).css;
           };
         },
       });
