@@ -894,6 +894,10 @@ export class ArgumentHelper {
 
 	// Also unwraps one level into template literals like `[a, b]` or `{ key: a }`
 	static unwrap(value) {
+		// Nothing is located until a data map exists
+		if (!DataMap.isActive()) {
+			return value;
+		}
 		let raw = this.#unwrapValue(value);
 		if (raw !== value || !isContainer(value)) {
 			return raw;

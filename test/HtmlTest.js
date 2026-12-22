@@ -2,7 +2,7 @@ import test from "node:test";
 
 import Eleventy from "../src/Core.js";
 import { html, raw } from "@11ty/eleventy/utils/html";
-import { LocationFactory } from "../src/Data/DataSourceLocation.js";
+import { DataMap, LocationFactory } from "../src/Data/DataSourceLocation.js";
 
 test("html escapes values", (t) => {
   t.assert.strictEqual(
@@ -29,6 +29,8 @@ test("html throws on promises and invalid escape sequences", (t) => {
 });
 
 test("html uses the real value of located data", (t) => {
+  // Located values only reach templates through a data map, which activates unwrapping
+  new DataMap();
   let located = (value) => LocationFactory(value, "./data.json", "key");
   t.assert.strictEqual(html`${located("<")}${located(false)}${raw(located("<"))}`.toString(), "&lt;<");
 });
