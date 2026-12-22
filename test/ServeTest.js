@@ -86,6 +86,204 @@ test("Server module passed directly as a class", async (t) => {
   t.assert.strictEqual(es.hasOptionsChanged(), false);
 });
 
+test("Restart re-runs the setup callback and keeps its options", async (t) => {
+  let setupCalls = 0;
+  let servers = [];
+  class CustomServer {
+    static getServer(name, dir, options) {
+      let server = new CustomServer();
+      server.middleware = options.middleware;
+      servers.push(server);
+      return server;
+    }
+    serve(port) {
+      this.port = port;
+    }
+    close() {
+      this.closed = true;
+    }
+  }
+
+  let serverOptions = {
+    module: CustomServer,
+    port: 8081,
+    setup: async () => ({ middleware: [`sentinel-${++setupCalls}`] }),
+  };
+
+  let es = new Serve();
+  es.eleventyConfig = { userConfig: {}, getConfig: () => ({ pathPrefix: "/", serverOptions }) };
+  es.logger = new ConsoleLogger();
+
+  await es.init();
+  t.assert.deepStrictEqual(es.options.middleware, ["sentinel-1"]);
+
+  await es.serve();
+  t.assert.strictEqual(setupCalls, 1);
+
+  serverOptions = { ...serverOptions, port: 8082 };
+  await es.reload();
+
+  t.assert.strictEqual(setupCalls, 2);
+  t.assert.deepStrictEqual(es.options.middleware, ["sentinel-2"]);
+  t.assert.strictEqual(es.hasOptionsChanged(), false);
+  t.assert.deepStrictEqual(
+    servers.map(({ middleware, port, closed }) => ({ middleware, port, closed })),
+    [
+      { middleware: ["sentinel-1"], port: 8081, closed: true },
+      { middleware: ["sentinel-2"], port: 8082, closed: undefined },
+    ],
+  );
+});
+
+test("A setup callback error during restart keeps the previous server and retries on the next reload", async (t) => {
+  let servers = [];
+  let serverOptions = {
+    module: {
+      getServer(name, dir, { middleware }) {
+        let server = { middleware, serve() {}, close: () => (server.closed = true) };
+        servers.push(server);
+        return server;
+      },
+    },
+    setup: async () => ({ middleware: ["first"] }),
+  };
+
+  let errors = [];
+  let es = new Serve();
+  es.eleventyConfig = { userConfig: {}, getConfig: () => ({ pathPrefix: "/", serverOptions }) };
+  es.logger = { error: (message) => errors.push(message) };
+  await es.serve();
+
+  let broken = true;
+  serverOptions = {
+    ...serverOptions,
+    setup: async () => {
+      if (broken) {
+        throw new Error("Broken setup");
+      }
+      return { middleware: ["second"] };
+    },
+  };
+
+  await t.assert.rejects(() => es.reload(), { message: "Broken setup" });
+  t.assert.strictEqual(es.server, servers[0]);
+  t.assert.strictEqual(servers[0].closed, undefined);
+  t.assert.strictEqual(errors.length, 1);
+  t.assert.match(errors[0], /Broken setup/);
+
+  broken = false;
+  await es.reload();
+  t.assert.strictEqual(servers[0].closed, true);
+  t.assert.strictEqual(servers.length, 2);
+  t.assert.strictEqual(es.server, servers[1]);
+  t.assert.deepStrictEqual(servers[1].middleware, ["second"]);
+});
+
+function getSetupCloseServe(getSetupResult) {
+  let calls = [];
+  let errors = [];
+  let serverOptions = [];
+  let setups = 0;
+  let config = {
+    pathPrefix: "/",
+    serverOptions: {
+      module: {
+        getServer(name, dir, options) {
+          calls.push(`start ${options.middleware}`);
+          serverOptions.push(options);
+          return {
+            serve() {},
+            ready() {},
+            close: () => calls.push(`stop ${options.middleware}`),
+          };
+        },
+      },
+      setup: async () => {
+        let id = ++setups;
+        calls.push(`setup ${id}`);
+        return getSetupResult?.(id) ?? { middleware: [id], close: async () => calls.push(`close ${id}`) };
+      },
+    },
+  };
+  let es = new Serve();
+  es.eleventyConfig = { userConfig: {}, getConfig: () => config };
+  es.logger = { error: (message) => errors.push(message) };
+
+  return { es, calls, errors, config, serverOptions };
+}
+
+test("Setup callback `close` runs once when the server closes, and is not a server option", async (t) => {
+  let { es, calls, serverOptions } = getSetupCloseServe();
+  await es.serve();
+  t.assert.strictEqual("close" in serverOptions[0], false);
+
+  await es.close();
+  await es.close();
+  t.assert.deepStrictEqual(calls, ["setup 1", "start 1", "stop 1", "close 1"]);
+
+  // A closed instance can’t be reused
+  await es.serve();
+  t.assert.deepStrictEqual(calls.slice(4), ["setup 2", "start 2"]);
+});
+
+test("Setup callback `close` runs without a server instance", async (t) => {
+  let { es, calls } = getSetupCloseServe();
+  await es.init();
+  await es.close();
+  t.assert.deepStrictEqual(calls, ["setup 1", "close 1"]);
+});
+
+test("Restart calls the previous setup `close` only", async (t) => {
+  let { es, calls, config } = getSetupCloseServe();
+  await es.serve();
+  await es.restart();
+  t.assert.deepStrictEqual(calls, ["setup 1", "start 1", "setup 2", "stop 1", "close 1", "start 2"]);
+
+  // `setup` was removed from the configuration
+  let { setup, ...serverOptions } = config.serverOptions;
+  config.serverOptions = serverOptions;
+  await es.reload();
+  await es.close();
+  t.assert.deepStrictEqual(calls.slice(6), ["stop 2", "close 2", "start undefined", "stop undefined"]);
+});
+
+test("A setup error during restart keeps the previous `close` for later", async (t) => {
+  let { es, calls } = getSetupCloseServe((id) => {
+    if (id === 2) {
+      throw new Error("Broken setup");
+    }
+  });
+  await es.serve();
+  await t.assert.rejects(() => es.restart(), { message: "Broken setup" });
+  t.assert.deepStrictEqual(calls, ["setup 1", "start 1", "setup 2"]);
+
+  await es.close();
+  t.assert.deepStrictEqual(calls.slice(3), ["stop 1", "close 1"]);
+});
+
+test("Setup callback `close` runs when the server fails to start", async (t) => {
+  let { es, calls, config } = getSetupCloseServe();
+  config.serverOptions.ready = () => {
+    throw new Error("Broken ready");
+  };
+  await t.assert.rejects(() => es.serve(), { message: "Broken ready" });
+  t.assert.deepStrictEqual(calls, ["setup 1", "start 1", "stop 1", "close 1"]);
+});
+
+test("An error in the setup callback `close` is logged and does not stop a restart", async (t) => {
+  let { es, calls, errors } = getSetupCloseServe((id) => ({
+    middleware: [id],
+    close() {
+      throw new Error("Broken close");
+    },
+  }));
+  await es.serve();
+  await es.restart();
+  t.assert.deepStrictEqual(calls, ["setup 1", "start 1", "setup 2", "stop 1", "start 2"]);
+  t.assert.strictEqual(errors.length, 1);
+  t.assert.match(errors[0], /Broken close/);
+});
+
 test("Server module passed directly without `getServer` falls back to the default server", async (t) => {
   let es = new Serve();
   let errors = [];

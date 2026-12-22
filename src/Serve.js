@@ -39,6 +39,8 @@ export default class Serve {
 	#savedConfigOptions;
 	#passthroughEntries;
 	#initOptionsFetched = false;
+	// Optional `close` function returned from the `setup` callback
+	#setupClose;
 	#chokidar;
 	#passthroughCopyChangeCallback;
 	// these are *not* normalized
@@ -314,14 +316,25 @@ export default class Serve {
 
 	async #init() {
 		let setupCallback = this.getSetupCallback();
+		let opts = await setupCallback?.();
+		this.#setupClose = undefined;
+
 		if (setupCallback) {
-			let opts = await setupCallback();
 			this.#initOptionsFetched = true;
 
 			if (opts) {
-				Merge(this.options, opts);
+				// `close` is for us, not a dev server option
+				let { close, ...serverOptions } = opts;
+				this.#setupClose = close;
+				Merge(this.options, serverOptions);
 			}
 		}
+	}
+
+	#resetInit() {
+		this.#options = undefined;
+		this._initPromise = undefined;
+		this.#initOptionsFetched = false;
 	}
 
 	async init() {
@@ -336,6 +349,16 @@ export default class Serve {
 	async serve(port) {
 		this._commandLinePort = port;
 
+		try {
+			await this.#start(port);
+		} catch (e) {
+			// Open servers would keep the process running
+			await this.close();
+			throw e;
+		}
+	}
+
+	async #start(port) {
 		await this.init();
 		await this.initServerInstance();
 
@@ -358,10 +381,31 @@ export default class Serve {
 	}
 
 	async close() {
+		let setupClose = this.#setupClose;
+		if (setupClose) {
+			this.#setupClose = undefined;
+			// What `setup` returned is unusable once closed, so another `serve()` needs to run it again
+			this.#resetInit();
+		}
+
+		await this.#closeServer(setupClose);
+	}
+
+	async #closeServer(setupClose) {
 		if (this._server) {
 			await this._server.close();
 
 			this._server = undefined;
+		}
+
+		try {
+			await setupClose?.();
+		} catch (e) {
+			// Not rethrown, so that a restart can continue
+			this.logger.error(
+				"There was an error in the `close` function returned from your server `setup` callback.\n" +
+					e.message,
+			);
 		}
 	}
 
@@ -400,13 +444,26 @@ export default class Serve {
 	// We don’t want to use a native `restart` method (e.g. restart() in Vite) so that
 	// we can correctly handle a `module` property change (changing the server type)
 	async restart() {
-		// Blow away cached options
-		this.#options = undefined;
+		let previousSetupClose = this.#setupClose;
 
-		await this.close();
+		// Blow away cached options, which re-runs the `setup` callback
+		this.#resetInit();
+
+		try {
+			// Before `close()` so that the previous server survives a `setup` error
+			await this.init();
+		} catch (e) {
+			this.logger.error(
+				"The dev server could not restart with your new server options, so the previous server is still running.\n" +
+					e.message,
+			);
+			throw e;
+		}
+
+		await this.#closeServer(previousSetupClose);
 
 		// saved --port in `serve()`
-		await this.serve(this._commandLinePort);
+		await this.#start(this._commandLinePort);
 	}
 
 	// checkPassthroughCopyBehavior check is called upstream in Core.js
