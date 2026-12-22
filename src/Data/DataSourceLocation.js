@@ -495,8 +495,12 @@ export class DataMap {
 		return parentPath ? `${parentPath}.${key}` : key;
 	}
 
-	static isActive() {
-		return DataMap.#active;
+	// With a `source` (a render’s data, e.g. a Nunjucks context’s `ctx`), whether that render is a data map’s
+	static isActive(source) {
+		if (!DataMap.#active) {
+			return false;
+		}
+		return source === undefined || DataMap.#isMapped(source);
 	}
 
 	// A build is starting, whose data (and so its source nodes) may have changed since the last
@@ -509,6 +513,20 @@ export class DataMap {
 	// For tests: how many nodes the index walks have visited
 	static get indexVisits() {
 		return DataMap.#indexVisits;
+	}
+
+	// Whether a render’s data holds a data map’s values, checked once for each object
+	static #mappedSources = new WeakMap();
+	static #isMapped(source) {
+		if (!source || typeof source !== "object") {
+			return false;
+		}
+		let mapped = DataMap.#mappedSources.get(source);
+		if (mapped === undefined) {
+			mapped = Boolean(DataMap.find([source]));
+			DataMap.#mappedSources.set(source, mapped);
+		}
+		return mapped;
 	}
 
 	static find(args) {
@@ -950,6 +968,24 @@ export class ArgumentHelper {
 		return (value && typeof value === "object" && value[TARGET]) || value;
 	}
 
+	// Object properties by descriptor, so no getter (e.g. `templateContent`) runs; array items in data have none
+	static #hasWrappedEntry(value) {
+		if (Array.isArray(value)) {
+			return value.some((entry) => this.#unwrapValue(entry) !== entry);
+		}
+		for (let key of Reflect.ownKeys(value)) {
+			let descriptor = Object.getOwnPropertyDescriptor(value, key);
+			if (
+				descriptor &&
+				"value" in descriptor &&
+				this.#unwrapValue(descriptor.value) !== descriptor.value
+			) {
+				return true;
+			}
+		}
+		return false;
+	}
+
 	// Also unwraps one level into template literals like `[a, b]` or `{ key: a }`
 	static unwrap(value) {
 		// Nothing is located until a data map exists
@@ -959,6 +995,10 @@ export class ArgumentHelper {
 		let raw = this.#unwrapValue(value);
 		if (raw !== value || !isContainer(value)) {
 			return raw;
+		}
+		// Most containers hold nothing wrapped: find that without a copy
+		if (!this.#hasWrappedEntry(value)) {
+			return value;
 		}
 
 		let changed = false;
@@ -1064,9 +1104,10 @@ export class ArgumentHelper {
 	static wrapFilter(callback, options = {}) {
 		let { async: isNunjucksAsync, toPrimitive } = options;
 
-		/** @this {object} */
+		/** @this {{ ctx?: object }} */
 		return function (...args) {
-			if (!DataMap.isActive()) {
+			// A normal render running beside the data map renders has nothing to unwrap
+			if (!DataMap.isActive(this?.ctx)) {
 				return callback.call(this, ...args);
 			}
 

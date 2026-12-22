@@ -484,6 +484,7 @@ export class CoreMinimal {
 		this.extensionMap.engineManager = engineManager;
 		await this.config.events.emit("buildawesome.extensionmap", this.extensionMap);
 
+		// TODO keep this across watch rebuilds without a config reset, clearing only entries whose data files changed: each rebuild now redoes every template’s directory data and cascade (~51 ms on a 335-page site)
 		this.templateData = new TemplateData(this.eleventyConfig);
 		this.templateData.setProjectUsingEsm(this.isEsm);
 		this.templateData.extensionMap = this.extensionMap;

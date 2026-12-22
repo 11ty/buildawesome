@@ -1,4 +1,4 @@
-import { ArgumentHelper } from "../../Data/DataSourceLocation.js";
+import { ArgumentHelper, DataMap } from "../../Data/DataSourceLocation.js";
 
 const DATA_KEYS = ["page", "eleventy", "buildawesome", "collections"];
 const DATA_METHOD = "getData";
@@ -79,7 +79,7 @@ export function augmentObject(targetObject, options = {}) {
 
 			if (value) {
 				// Raw values, not the data map’s located ones (e.g. `this.page.inputPath` as a string)
-				targetObject[key] = ArgumentHelper.unwrap(value);
+				targetObject[key] = DataMap.isActive(options.source) ? ArgumentHelper.unwrap(value) : value;
 				markAugmented(targetObject, key);
 			}
 		}
