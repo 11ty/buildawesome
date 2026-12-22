@@ -1,10 +1,17 @@
-import matchHelper from "posthtml-match-helper";
+import matchSelector from "@11ty/posthtml-match-selector";
 import { decodeHTML } from "entities";
 
 import slugifyFilter from "../Filters/Slugify.js";
 import MemoizeUtil from "../Util/MemoizeFunction.js";
 
 const POSTHTML_PLUGIN_NAME = "11ty/eleventy/id-attribute";
+
+// Keeps the selector leniency of `posthtml-match-helper` v2 to avoid a breaking change in v3.
+const SELECTOR_OPTIONS = {
+	throwOnInvalid: false,
+	emptyMatchesAll: true,
+	allowUnescapedNames: true,
+};
 
 function getTextNodeContent(node) {
 	if (node.attrs?.["eleventy:id-ignore"] === "") {
@@ -53,7 +60,7 @@ function IdAttributePlugin(eleventyConfig, options = {}) {
 				// Cache heading nodes for conflict resolution
 				let headingNodes = {};
 
-				tree.match(matchHelper(options.selector), function (node) {
+				tree.match(matchSelector(options.selector, SELECTOR_OPTIONS), function (node) {
 					if (node.attrs?.id) {
 						let id = node.attrs?.id;
 						if (conflictCheck[id]) {

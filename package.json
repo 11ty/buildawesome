@@ -131,6 +131,7 @@
 		"@11ty/eleventy-plugin-bundle": "^3.0.9",
 		"@11ty/eleventy-utils": "^2.0.7",
 		"@11ty/lodash-custom": "^4.17.21",
+		"@11ty/posthtml-match-selector": "^1.2.0",
 		"@11ty/posthtml-urls": "^1.0.3",
 		"@11ty/recursive-copy": "^4.0.6",
 		"@sindresorhus/slugify": "^2.2.1",
@@ -153,7 +154,6 @@
 		"picomatch": "^4.0.7",
 		"please-upgrade-node": "^3.2.0",
 		"posthtml": "^0.16.7",
-		"posthtml-match-helper": "^2.0.3",
 		"semver": "^7.8.5",
 		"slugify": "^1.6.9",
 		"tinyglobby": "^0.2.16"

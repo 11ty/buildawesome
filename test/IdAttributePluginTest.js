@@ -156,3 +156,19 @@ test("Issue #3424, filter callback skips", async (t) => {
 	t.is(results[0].content.trim(), `<h1 id="testing-2">Testing</h1><h1 id="testing">Testing</h1>`);
 	t.is(results[1].content.trim(), `<h1 id="testing">Testing</h1><h1 id="testing">Testing</h1>`);
 });
+
+test("Unsupported and unescaped selectors do not throw", async (t) => {
+  let elev = new Eleventy("./test/stubs-virtual/", "./test/stubs-virtual/_site", {
+    config: function (eleventyConfig) {
+      eleventyConfig.addPlugin(IdAttributePlugin, {
+        selector: "h1 > a,h2,.md:w-1/2",
+      });
+
+      eleventyConfig.addTemplate("test.html", `<h1>One</h1><h2>Two</h2><p class="md:w-1/2">Three</p>`, {});
+    },
+  });
+  elev.disableLogger();
+
+  let results = await elev.toJSON();
+  t.is(results[0].content.trim(), `<h1>One</h1><h2 id="two">Two</h2><p class="md:w-1/2" id="three">Three</p>`);
+});
