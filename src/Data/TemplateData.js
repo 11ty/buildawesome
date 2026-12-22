@@ -922,6 +922,23 @@ class TemplateData {
 		return unique(paths).reverse();
 	}
 
+	// A template’s own data files and sidecar (`post.11tydata.json`, `post.$editable.json` for `post.md`), without the directory data it shares
+	getOwnDataPaths(templatePath) {
+		let parsed = path.parse(templatePath);
+		if (!parsed.dir) {
+			return [];
+		}
+
+		let paths = [];
+		let fileNameNoExt = this.extensionMap.removeTemplateExtension(parsed.base);
+		this.#pushDataFilePaths(paths, parsed.dir, "template", fileNameNoExt);
+		if (this.sidecars.isEnabled()) {
+			paths.push(this.sidecars.getTemplatePath(templatePath));
+		}
+		let shared = new Set(this.#getDirectoryDataPaths(parsed.dir));
+		return paths.filter((path) => !shared.has(path));
+	}
+
 	// Shared by every template in the directory
 	#getDirectoryDataPaths(parsedDir) {
 		let cached = this.#directoryDataPaths.get(parsedDir);

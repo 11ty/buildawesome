@@ -906,10 +906,6 @@ Verbose Output: ${this.verboseMode}`;
 			this.eleventyConfig.isWatchOrServe() &&
 			this.config.features?.stagedIncremental === true;
 		this.writer.setStagedIncremental(isStagedRebuild);
-		// Templates a listener names (e.g. the page a browser edit was made on) are written first, in a full rebuild too
-		this.writer.setPriorityTemplates(
-			isStagedRebuild ? await this.getPriorityTemplates(incrementalFiles) : [],
-		);
 		this.#primaryStage = undefined;
 		this.secondOrderResults = undefined;
 		let rendersAllTemplates = !isIncrementalBuild && this.isRunInitialBuild;
@@ -1053,12 +1049,6 @@ Open an issue: https://github.com/11ty/buildawesome/issues/new`);
 
 	// A staged build’s first stage is written (see `Core` for the dev server reload)
 	async onPrimaryStage() {}
-
-	// The templates a staged rebuild writes first, as `buildawesome.prioritytemplates` listeners return them for `changedFiles`
-	async getPriorityTemplates(changedFiles) {
-		let results = await this.config.events.emit("buildawesome.prioritytemplates", { changedFiles });
-		return results.flat().filter(Boolean);
-	}
 
 	/**
 	 * Logs some statistics after a complete run.

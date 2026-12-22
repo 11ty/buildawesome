@@ -242,6 +242,32 @@ describe("Staged incremental builds", { concurrency: true }, () => {
     t.assert.strictEqual(read("list-1/index.html"), "A,B,");
   });
 
+  test("A page’s own template data file is staged as an edit to the page", async (t) => {
+    let dir = createProject("template-data");
+    fs.writeFileSync(path.join(dir, "posts/b.njk"), "{{ title }}");
+    fs.writeFileSync(path.join(dir, "posts/b.11tydata.json"), JSON.stringify({ title: "B" }));
+    let { trigger, read } = await getWatchInstance(dir);
+    let reloads = await trigger("posts/b.11tydata.json", JSON.stringify({ title: "T" }));
+
+    t.assert.deepStrictEqual(stages(reloads), [
+      ["primary", ["/posts/b/"]],
+      ["secondary", LISTS],
+    ]);
+    t.assert.strictEqual(read("posts/b/index.html"), "T");
+    t.assert.strictEqual(read("list-1/index.html"), "A,T,");
+  });
+
+  test("A directory data file named like a template in it is built in a single pass", async (t) => {
+    let dir = createProject("template-data-directory");
+    fs.writeFileSync(path.join(dir, "posts/posts.njk"), "---\ntitle: P\n---\n{{ title }}");
+    let { trigger, read } = await getWatchInstance(dir);
+    let reloads = await trigger("posts/posts.11tydata.json", JSON.stringify({ tags: ["posts"], title: "D" }));
+
+    t.assert.strictEqual(reloads.length, 1);
+    t.assert.strictEqual(reloads[0].stage, undefined);
+    t.assert.strictEqual(read("posts/b/index.html"), "B");
+  });
+
   test("A directory data file’s sidecar is built in a single pass", async (t) => {
     let dir = createProject("sidecar-directory");
     let { trigger } = await getWatchInstance(dir);
@@ -331,27 +357,6 @@ describe("Staged incremental builds", { concurrency: true }, () => {
       "---\neleventyImport:\n  collections: [posts]\n---\n{{ site.name }}:{% for p in collections.posts %}{{ p.data.title }},{% endfor %}",
     );
     return dir;
-  }
-
-  for (let incremental of [true, false]) {
-    test(`A global data edit made from a page writes that page first (${incremental ? "incremental" : "full"})`, async (t) => {
-      let dir = addSiteData(createProject(`edited-from-${incremental ? "incremental" : "full"}`));
-      let { trigger, read } = await getWatchInstance(dir, {
-        incremental,
-        config($config) {
-          $config.on("buildawesome.prioritytemplates", ({ changedFiles }) =>
-            changedFiles.every((file) => file.endsWith("site.$editable.json")) ? [`./${dir}/posts/b.njk`] : [],
-          );
-        },
-      });
-
-      let reloads = await trigger("_data/site.$editable.json", JSON.stringify({ name: "New" }));
-      t.assert.deepStrictEqual(reloads[0], { buildId: reloads[1].buildId, stage: "primary", urls: ["/posts/b/"] });
-      t.assert.strictEqual(reloads[1].stage, "secondary");
-      t.assert.ok(reloads[1].urls.includes("/list-1/"));
-      t.assert.strictEqual(read("posts/b/index.html"), "B New");
-      t.assert.strictEqual(read("list-1/index.html"), "New:A,B,");
-    });
   }
 
   test("A global data edit with no page it was made from is built in a single pass", async (t) => {

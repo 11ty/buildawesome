@@ -23,7 +23,6 @@ class TemplateWriter {
 	#isIncremental = false;
 	#isStagedIncremental = false;
 	#isStagedBuild = false;
-	#priorityTemplates = [];
 
 	constructor(
 		templateFormats, // TODO remove this in favor of this.#eleventyFiles
@@ -220,12 +219,11 @@ class TemplateWriter {
 		let templates = [];
 		let cacheResetTracker = new Set();
 
-		// Directly changed templates, and the one an edit was made from, written first when staged
+		// Directly changed templates (or their own data files), written first when staged
 		let primaryPaths = new Set(
 			paths.filter(
 				(path) =>
-					(incrementalFileShapes[path] === "template" && this.#incrementalFiles.includes(path)) ||
-					(this.#isStagedIncremental && this.#priorityTemplates.includes(path)),
+					incrementalFileShapes[path] === "template" && this.#incrementalFiles.includes(path),
 			),
 		);
 		// Templates an earlier staged build didn’t get to: written in this one
@@ -383,33 +381,20 @@ class TemplateWriter {
 		this._secondOrderQueue.clear();
 
 		let ignoreInitialBuild = !this.isRunInitialBuild;
-		// The priority templates, written first; the rest deferred
-		let primaryPaths = new Set(
-			this.#isStagedIncremental
-				? paths.filter((path) => this.#priorityTemplates.includes(path))
-				: [],
-		);
-		let isStaged = primaryPaths.size > 0 && !ignoreInitialBuild;
-		this.#isStagedBuild = isStaged;
+		this.#isStagedBuild = false;
 
 		let promises = [];
 		for (let path of paths) {
 			let { template: tmpl, wasCached } = this.createTemplate(path, to);
-			let isDeferred = isStaged && !primaryPaths.has(path);
 			// Render overrides are only used when `--ignore-initial` is in play and an initial build is not run
 			if (ignoreInitialBuild) {
 				tmpl.setRenderableOverride(false); // disable render
-			} else if (isDeferred) {
-				// Its previous content stands in until the second stage writes it
-				tmpl.setRenderableOverride("optional");
-				tmpl.setDryRunViaIncremental(true);
-				this._secondOrderQueue.add(path);
 			} else {
 				tmpl.setRenderableOverride(undefined); // unset, render
 			}
 
 			if (wasCached) {
-				tmpl.resetCaches(isDeferred ? { read: true } : undefined);
+				tmpl.resetCaches();
 			}
 
 			// IMPORTANT: This is where the data is first generated for the template
@@ -684,11 +669,6 @@ class TemplateWriter {
 	// Only for incremental `--serve`/`--watch` builds
 	setStagedIncremental(isStaged) {
 		this.#isStagedIncremental = Boolean(isStaged);
-	}
-
-	// Templates written before the rest of the build, with staging on
-	setPriorityTemplates(paths = []) {
-		this.#priorityTemplates = paths.map((path) => TemplatePath.addLeadingDotSlash(path));
 	}
 
 	// `copyAllPassthrough`: passthrough copy files are not tracked between processes
