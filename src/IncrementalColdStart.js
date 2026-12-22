@@ -319,8 +319,8 @@ export class IncrementalColdStart {
 			return;
 		}
 
-		// A newer change, or templates deferred to the next build: the previous state stands
-		if (core.watchQueue.getPendingQueue().length > 0 || core.writer._secondOrderQueue?.size > 0) {
+		// A newer change: the previous state stands
+		if (core.watchQueue.getPendingQueue().length > 0) {
 			return;
 		}
 

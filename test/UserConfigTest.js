@@ -398,7 +398,7 @@ test("configureFeatures keeps each setter’s validation", (t) => {
 test("hasConfigureFeature", (t) => {
   let userCfg = new UserConfig();
   t.assert.strictEqual(userCfg.hasConfigureFeature("collections"), true);
-  t.assert.strictEqual(userCfg.hasConfigureFeature("stagedIncremental"), true);
+  t.assert.strictEqual(userCfg.hasConfigureFeature("incrementalDiskCache"), true);
   t.assert.strictEqual(userCfg.hasConfigureFeature("dataDeepMerge"), true);
   t.assert.strictEqual(userCfg.hasConfigureFeature("inputDirectory"), false);
   t.assert.strictEqual(userCfg.hasConfigureFeature("toString"), false);

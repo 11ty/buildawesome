@@ -54,8 +54,6 @@ export class CoreMinimal {
 	#hasConfigInitialized = false;
 	/** @type {boolean} */
 	#needsInit = true;
-	// Set once a staged build’s first stage is written: when it finished and how many files it wrote
-	#primaryStage;
 	/** @type {Promise|undefined} */
 	#initPromise;
 	/** @type {ErrorHandler|undefined} */
@@ -907,13 +905,6 @@ Verbose Output: ${this.verboseMode}`;
 			// This really controls whether a build is incremental or not (internally)
 			this.writer.setIncrementalFiles(incrementalFiles, { copyAllPassthrough: isColdStart });
 		}
-		let isStagedRebuild =
-			to === "fs" &&
-			this.eleventyConfig.isWatchOrServe() &&
-			this.config.features?.stagedIncremental === true;
-		this.writer.setStagedIncremental(isStagedRebuild);
-		this.#primaryStage = undefined;
-		this.secondOrderResults = undefined;
 		let rendersAllTemplates = !isIncrementalBuild && this.isRunInitialBuild;
 		this.eleventyConfig.usesGraph.setChangedFiles(incrementalFiles);
 		this.eleventyConfig.usesGraph.isIncremental = this.isIncremental;
@@ -967,25 +958,6 @@ Verbose Output: ${this.verboseMode}`;
 
 			let resolved = await promise;
 
-			// Staged: the directly changed templates are written, and reloaded, before their second-order templates
-			if (this.writer.hasSecondOrder()) {
-				this.logger.logWithOptions({ message: this.logFinished(), color: "green", force: true });
-				let { writeCount } = this.writer.getMetadata();
-				this.#primaryStage = { start: this.getNewTimestamp(), writeCount };
-
-				await this.onPrimaryStage(resolved);
-				await this.config.events.emit("buildawesome.afterprimary", {
-					...eventsArg,
-					results: resolved.templates,
-				});
-
-				let secondOrder = await this.writer.writeSecondOrder({
-					isSuperseded: () => this.watchQueue?.getPendingQueue().length > 0,
-				});
-				resolved.secondOrder = secondOrder;
-				resolved.templates = resolved.templates.concat(secondOrder);
-			}
-
 			// Passing the processed output to the buildawesome.after event (2.0+)
 			eventsArg.results = resolved.templates;
 
@@ -996,10 +968,8 @@ Verbose Output: ${this.verboseMode}`;
 				// Backwards compat
 				returnObj = [resolved.passthroughCopy, resolved.templates];
 			}
-			this.secondOrderResults = resolved.secondOrder;
 
-			// Not where a newer change stopped the deferred templates short
-			if (rendersAllTemplates && !this.writer.hasSecondOrder()) {
+			if (rendersAllTemplates) {
 				this.eleventyConfig.usesGraph.setHasAllTemplateDependencies(true);
 			}
 
@@ -1053,9 +1023,6 @@ Open an issue: https://github.com/11ty/buildawesome/issues/new`);
 		return returnObj;
 	}
 
-	// A staged build’s first stage is written (see `Core` for the dev server reload)
-	async onPrimaryStage() {}
-
 	/**
 	 * Logs some statistics after a complete run.
 	 *
@@ -1078,16 +1045,6 @@ Open an issue: https://github.com/11ty/buildawesome/issues/new`);
 			// renderCount, // files that render (costly) but may not write to disk
 		} = this.writer.getMetadata();
 
-		// A staged build logs once per stage, each with its own counts and time
-		let stage = this.#primaryStage;
-		let stageLabel = "";
-		if (stage) {
-			copyCount = 0;
-			skipCount = 0;
-			writeCount -= stage.writeCount;
-			stageLabel = " (deferred)";
-		}
-
 		let slashRet = [];
 
 		if (copyCount) {
@@ -1096,7 +1053,7 @@ Open an issue: https://github.com/11ty/buildawesome/issues/new`);
 		}
 
 		slashRet.push(
-			`Wrote ${chalk.bold(writeCount)} ${simplePlural(writeCount, "file", "files")}${stageLabel}${
+			`Wrote ${chalk.bold(writeCount)} ${simplePlural(writeCount, "file", "files")}${
 				skipCount ? ` (skipped ${skipCount})` : ""
 			}`,
 		);
@@ -1109,7 +1066,7 @@ Open an issue: https://github.com/11ty/buildawesome/issues/new`);
 			ret.push(slashRet.join(" "));
 		}
 
-		let time = (this.getNewTimestamp() - (stage?.start ?? this.start)) / 1000;
+		let time = (this.getNewTimestamp() - this.start) / 1000;
 		ret.push(
 			`in ${chalk.bold(time.toFixed(2))} ${simplePlural(time.toFixed(2), "second", "seconds")}`,
 		);

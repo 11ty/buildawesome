@@ -245,9 +245,7 @@ export default class Core extends CoreFs {
 		);
 	}
 
-	/* Awaits `buildawesome.reload` listeners after each reload, with `clients`: how many pages the dev server can reach.
-	 * A staged build waits on them before its secondary stage
-	 */
+	// Awaits `buildawesome.reload` listeners after each reload, with `clients`: how many pages the dev server can reach
 	async #sendReload(event) {
 		await this.eleventyServe.reload(event);
 		await this.config.events.emit("buildawesome.reload", {
@@ -256,10 +254,8 @@ export default class Core extends CoreFs {
 		});
 	}
 
-	/* Tells the dev server what a build changed. A staged build reloads twice with the same `buildId`, its `build.stage`
-	 * `primary` (the directly changed templates) then `secondary`
-	 */
-	async #reload(queue, passthroughCopyResults, templateResults, stage) {
+	// Tells the dev server what a build changed
+	async #reload(queue, passthroughCopyResults, templateResults) {
 		// Is a CSS input file and is not in the includes folder
 		// TODO check output path file extension of this template (not input path)
 		// TODO add additional API for this, maybe a config callback?
@@ -325,7 +321,6 @@ export default class Core extends CoreFs {
 			files: queue,
 			subtype: onlyCssChanges ? "css" : undefined,
 			build: {
-				...(stage ? { stage } : {}),
 				stylesheets: Array.from(stylesheetUrls),
 				passthrough: Array.from(passthroughUrls),
 				templates: matchingTemplates,
@@ -333,14 +328,6 @@ export default class Core extends CoreFs {
 				outputs: isOutputsTracked,
 			},
 		});
-	}
-
-	async onPrimaryStage({ passthroughCopy, templates }) {
-		try {
-			await this.#reload(this.watchQueue.getActiveQueue(), passthroughCopy, templates, "primary");
-		} catch (error) {
-			this.eleventyServe.sendError({ error });
-		}
 	}
 
 	async #rewatch() {
@@ -410,11 +397,7 @@ export default class Core extends CoreFs {
 			let newWatchTargets = this.watchTargets.getNewTargetsSinceLastReset();
 			this.watcher.watchTargets(newWatchTargets);
 
-			if (this.secondOrderResults) {
-				await this.#reload(queue, [], this.secondOrderResults, "secondary");
-			} else {
-				await this.#reload(queue, passthroughCopyResults, templateResults);
-			}
+			await this.#reload(queue, passthroughCopyResults, templateResults);
 		} catch (error) {
 			this.eleventyServe.sendError({
 				error,

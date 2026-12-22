@@ -22,10 +22,8 @@ class TemplateWriter {
 	#incrementalFiles = [];
 	// An incremental build can have no changed files (cold start), Issue #4475
 	#isIncremental = false;
-	#isStagedIncremental = false;
 	// The templates whose data maps are rendered in an incremental build, or undefined for all of them
 	#dataMapPaths;
-	#isStagedBuild = false;
 
 	constructor(
 		templateFormats, // TODO remove this in favor of this.#eleventyFiles
@@ -49,8 +47,6 @@ class TemplateWriter {
 		this.isRunInitialBuild = true;
 
 		this._templatePathCache = new Map();
-		// Second-order templates not yet written, kept across builds (see `caches`)
-		this._secondOrderQueue = new Set();
 	}
 
 	get dirs() {
@@ -222,19 +218,13 @@ class TemplateWriter {
 		let templates = [];
 		let cacheResetTracker = new Set();
 
-		// Directly changed templates (or their own data files), written first when staged
-		let primaryPaths = new Set(
+		// Directly changed templates (or their own data files)
+		let changedTemplatePaths = new Set(
 			paths.filter(
 				(path) =>
 					incrementalFileShapes[path] === "template" && this.#incrementalFiles.includes(path),
 			),
 		);
-		// Templates an earlier staged build didn’t get to: written in this one
-		let queued = new Set(this._secondOrderQueue);
-		this._secondOrderQueue.clear();
-		let isStaged = this.#isStagedIncremental && primaryPaths.size > 0 && !ignoreInitialBuild;
-		this.#isStagedBuild = isStaged;
-		let renderKept = new Set();
 
 		// Delete incremental file from the dependency graph so we get fresh entries!
 		// This _must_ happen before any additions: data files and global data reads (via TemplateMap->add),
@@ -259,25 +249,17 @@ class TemplateWriter {
 			await tmpl.asyncTemplateInitialization();
 
 			// This must happen before data is generated for the incremental file only
-			let isPrimary = primaryPaths.has(tmpl.inputPath);
 			if (
-				isPrimary ||
+				changedTemplatePaths.has(tmpl.inputPath) ||
 				// Issue #3824 #3870
 				this.#incrementalFiles.find((p) =>
 					tmpl.isFileRelevantToThisTemplate(p, {
 						isFullTemplate: incrementalFileShapes[p] === "template",
 					}),
-				) ||
-				queued.has(tmpl.inputPath)
+				)
 			) {
 				cacheResetTracker.add(tmpl.inputPath);
-				if (isStaged && !isPrimary) {
-					// Rendered again in the second-order stage: until then its previous content stands in
-					tmpl.resetCaches({ read: true });
-					renderKept.add(tmpl.inputPath);
-				} else {
-					tmpl.resetCaches();
-				}
+				tmpl.resetCaches();
 			}
 
 			// IMPORTANT: This is where the data is first generated for the template
@@ -299,15 +281,14 @@ class TemplateWriter {
 		}
 
 		for (let tmpl of templates) {
-			if (primaryPaths.has(tmpl.inputPath)) {
+			if (changedTemplatePaths.has(tmpl.inputPath)) {
 				tmpl.setRenderableOverride(undefined); // unset, probably render
 			} else if (
 				this.#incrementalFiles.find((p) =>
 					tmpl.isFileRelevantToThisTemplate(p, {
 						isFullTemplate: incrementalFileShapes[p] === "template",
 					}),
-				) ||
-				queued.has(tmpl.inputPath)
+				)
 			) {
 				// changed file is used by template
 				// template uses the changed file
@@ -338,28 +319,11 @@ class TemplateWriter {
 			}
 		}
 
-		// What the directly changed templates consume (e.g. a collection’s `templateContent`), rendered fresh before them
-		let primaryDependencies = new Set(
-			isStaged
-				? this.config.uses
-						.getTemplatesRelevantToTemplateList(Array.from(primaryPaths))
-						.map((entry) => TemplatePath.addLeadingDotSlash(entry))
-				: [],
-		);
-
 		// Order of templates does not matter here, they’re reordered later based on dependencies in TemplateMap.js
 		for (let tmpl of templates) {
-			if (primaryPaths.has(tmpl.inputPath)) {
+			if (changedTemplatePaths.has(tmpl.inputPath)) {
 				// Cache is reset above (to invalidate data cache at the right time)
 				tmpl.setDryRunViaIncremental(false);
-			} else if (isStaged && !tmpl.isRenderableDisabled() && !tmpl.isRenderableOptional()) {
-				// Written in the second-order stage, its content available to the first meanwhile
-				if (renderKept.has(tmpl.inputPath) && primaryDependencies.has(tmpl.inputPath)) {
-					tmpl.resetCaches({ render: true });
-				}
-				tmpl.setRenderableOverride("optional");
-				tmpl.setDryRunViaIncremental(true);
-				this._secondOrderQueue.add(tmpl.inputPath);
 			} else if (!tmpl.isRenderableDisabled() && !tmpl.isRenderableOptional()) {
 				if (!cacheResetTracker.has(tmpl.inputPath)) {
 					// Related to the template but not the template (reset the render cache, not the read cache)
@@ -383,10 +347,7 @@ class TemplateWriter {
 			throw new Error("Internal error: improper mixing of full build and incremental builds.");
 		}
 
-		this._secondOrderQueue.clear();
-
 		let ignoreInitialBuild = !this.isRunInitialBuild;
-		this.#isStagedBuild = false;
 
 		let promises = [];
 		for (let path of paths) {
@@ -542,68 +503,6 @@ class TemplateWriter {
 		return promises;
 	}
 
-	// After `write()`: whether second-order templates wait to be written by `writeSecondOrder()`
-	hasSecondOrder() {
-		return this.#isStagedBuild && this._secondOrderQueue.size > 0;
-	}
-
-	/* Writes the second-order templates in dependency order, a chunk at a time. Stops between chunks once `isSuperseded()`,
-	 * leaving the rest queued for the next build
-	 */
-	async writeSecondOrder({ isSuperseded = () => false } = {}) {
-		let queue = this._secondOrderQueue;
-		let order = this.templateMap.getTemplateOrder().filter((inputPath) => queue.has(inputPath));
-		let entries = Array.from(new Set([...order, ...queue]), (inputPath) =>
-			this.templateMap.getMapEntryForInputPath(inputPath),
-		).filter(Boolean);
-
-		let concurrency = this.userConfig.getConcurrency();
-		let results = [];
-		for (let i = 0; i < entries.length; i += concurrency) {
-			// Lets the main thread answer what waits on it (e.g. dev server requests, a newer change) between chunks
-			await new Promise((resolve) => setImmediate(resolve));
-			if (isSuperseded()) {
-				break;
-			}
-
-			let chunk = entries.slice(i, i + concurrency);
-			// Paginated pages are clones, each with its own render caches
-			let templates = new Set(
-				chunk.flatMap((entry) => [entry.template, ...entry._pages.map((page) => page.template)]),
-			);
-			for (let tmpl of templates) {
-				tmpl.resetCaches({ render: true });
-				tmpl.setRenderableOverride(undefined);
-				tmpl.setDryRunViaIncremental(false);
-			}
-			await Promise.all(Array.from(templates, (tmpl) => tmpl.asyncTemplateInitialization()));
-
-			await this.templateMap.populateContentDataInMap(chunk);
-			this.templateMap.populateCollectionsWithContent();
-
-			let chunkResults = await Promise.all(
-				chunk.map((mapEntry) =>
-					this.#generateTemplate(mapEntry, "fs").catch((e) => {
-						let outputPaths = `"${mapEntry._pages.map((page) => page.outputPath).join(`", "`)}"`;
-						return Promise.reject(
-							new TemplateError(
-								`Having trouble writing to ${outputPaths} from "${mapEntry.inputPath}"`,
-								e,
-							).setFilePath(mapEntry.inputPath),
-						);
-					}),
-				),
-			);
-			results.push(...chunkResults.flat().filter(Boolean));
-
-			for (let entry of chunk) {
-				queue.delete(entry.inputPath);
-			}
-		}
-
-		return results;
-	}
-
 	// Similiar to `write()` but skips passthrough copy
 	async writeTemplates() {
 		let paths = await this._getAllPaths();
@@ -676,11 +575,6 @@ class TemplateWriter {
 		this.isRunInitialBuild = runInitialBuild;
 	}
 
-	// Only for incremental `--serve`/`--watch` builds
-	setStagedIncremental(isStaged) {
-		this.#isStagedIncremental = Boolean(isStaged);
-	}
-
 	// `copyAllPassthrough`: passthrough copy files are not tracked between processes
 	setIncrementalFiles(files = [], { copyAllPassthrough = false } = {}) {
 		this.#incrementalFiles = files;
@@ -706,7 +600,7 @@ class TemplateWriter {
 	}
 
 	get caches() {
-		return ["_templatePathCache", "_secondOrderQueue"];
+		return ["_templatePathCache"];
 	}
 }
 

@@ -1341,7 +1341,7 @@ class Template extends TemplateContent {
 		}
 
 		let template = pageEntry.template;
-		// Not written in this stage or build, or a dependent of a page whose own sidecar changed: its previous map stands
+		// Not written in this build, or a dependent of a page whose own sidecar changed: its previous map stands
 		if ((template.isDryRun && template.isIncremental) || template.skipDataMap) {
 			return;
 		}
