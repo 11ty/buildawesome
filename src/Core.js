@@ -311,11 +311,13 @@ export default class Core extends CoreFs {
 			.flat()
 			// Only send templates whose output changed since the previous build
 			.filter((entry) => Boolean(entry) && (!isOutputsTracked || entry.changed !== false))
-			// only `url`, `inputPath`, and `content` are used: https://github.com/11ty/eleventy-dev-server/blob/1c658605f75224fdc76f68aebe7a412eeb4f1bc9/client/reload-client.js#L140
-			// Copies without `rawInput` (Issue #3481): a staged build still passes the originals to `buildawesome.after`
-			.map(({ rawInput, ...entry }) => ({
-				...entry,
-				url: PathPrefixer.joinUrlParts(normalizedPathPrefix, entry.url),
+			// Only what the dev server and `buildawesome.reload` listeners read: the rest (`data`, `rawInput`, Issue #3481) is serialized for every reload
+			.map(({ url, inputPath, outputPath, content, changed }) => ({
+				url: PathPrefixer.joinUrlParts(normalizedPathPrefix, url),
+				inputPath,
+				outputPath,
+				content,
+				changed,
 			}));
 
 		await this.#sendReload({
