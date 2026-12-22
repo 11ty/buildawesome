@@ -233,6 +233,16 @@ describe("Cold start incremental", { concurrency: true }, () => {
     t.assert.strictEqual(fs.existsSync(statePath), false);
   });
 
+  test("With the `incrementalDiskCache` feature off nothing is saved", async (t) => {
+    let dir = createProject("no-cache");
+    let { statePath } = await build(dir, {
+      config($config) {
+        $config.configureFeatures({ incrementalDiskCache: false });
+      },
+    });
+    t.assert.strictEqual(fs.existsSync(statePath), false);
+  });
+
   test("Collection consumers render with unchanged members’ content", async (t) => {
     let dir = createProject("collections", {
       "posts/a.md": "---\ntags: post\n---\n{% rendered %}A",

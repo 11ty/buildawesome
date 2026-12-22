@@ -242,7 +242,7 @@ export default class UserConfig {
 		this.collections = {};
 		this.collectionOptions = {};
 		this.precompiledCollections = {};
-		this.features = { collections: true, stagedIncremental: false };
+		this.features = { collections: true, incrementalDiskCache: true, stagedIncremental: false };
 		this.templateFormats = undefined;
 		this.markdownTemplateEngine = undefined;
 		this.htmlTemplateEngine = undefined;
@@ -1194,6 +1194,7 @@ export default class UserConfig {
 	/**
 	 * @param {object} features
 	 * @param {boolean} [features.collections=true] `false` skips all collections work, reading `collections` then throws
+	 * @param {boolean} [features.incrementalDiskCache=true] `false` keeps `--incremental` build state in memory only, not saved to disk between processes
 	 * @param {boolean} [features.stagedIncremental=false] During incremental `--serve`/`--watch`, writes and reloads changed templates before the templates that depend on them
 	 * @param {boolean} [features.dynamicPermalinks]
 	 * @param {boolean} [features.permalinkCollapseMatchingFolder]

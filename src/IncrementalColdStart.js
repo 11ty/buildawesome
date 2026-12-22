@@ -65,7 +65,11 @@ export class IncrementalColdStart {
 	isEnabledFor(to) {
 		let core = this.#core;
 		return (
-			Boolean(IncrementalState.directory) && to === "fs" && core.isIncremental && !core.isDryRun
+			Boolean(IncrementalState.directory) &&
+			core.config?.features?.incrementalDiskCache !== false &&
+			to === "fs" &&
+			core.isIncremental &&
+			!core.isDryRun
 		);
 	}
 

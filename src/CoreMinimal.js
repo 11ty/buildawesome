@@ -868,7 +868,8 @@ Verbose Output: ${this.verboseMode}`;
 	 * @method
 	 * @returns {Promise<{Array}>} ret - tbd.
 	 */
-	async executeBuild(to = "fs", { forceFullBuild = false } = {}) {
+	// Parallel builds share one `init()`
+	async initOnce() {
 		if (this.#needsInit) {
 			if (!this.#initPromise) {
 				this.#initPromise = this.init();
@@ -879,6 +880,10 @@ Verbose Output: ${this.verboseMode}`;
 				this.#initPromise = undefined;
 			});
 		}
+	}
+
+	async executeBuild(to = "fs", { forceFullBuild = false } = {}) {
+		await this.initOnce();
 
 		if (!this.writer) {
 			throw new Error(

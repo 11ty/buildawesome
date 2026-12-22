@@ -118,12 +118,11 @@ export default class Core extends CoreFs {
 	}
 
 	async executeBuild(to = "fs", options = {}) {
+		// Configuration (its `incrementalDiskCache` feature) decides whether state is saved
+		await this.initOnce();
+
 		if (!this.#coldStart.isEnabledFor(to)) {
 			return super.executeBuild(to, options);
-		}
-
-		if (!this.writer) {
-			await this.init();
 		}
 
 		return this.#coldStart.run(options, () => super.executeBuild(to, options));
