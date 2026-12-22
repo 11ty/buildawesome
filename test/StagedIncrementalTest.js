@@ -202,6 +202,29 @@ describe("Staged incremental builds", { concurrency: true }, () => {
     t.assert.ok(stages.flat().every(([, content]) => content.startsWith("{via-version::")));
   });
 
+  for (let staged of [true, false]) {
+    test(`A page’s own sidecar edit emits only that page’s data map${staged ? "" : " (not staged)"}`, async (t) => {
+      let dir = createProject(`sidecar-data-maps-${staged}`);
+      let urls = [];
+      let { trigger, read } = await getWatchInstance(dir, {
+        staged,
+        config($config) {
+          $config.on(DATA_MAP_EVENT, ({ url }) => urls.push(url));
+        },
+      });
+
+      urls.length = 0;
+      await trigger("posts/b.$editable.json", JSON.stringify({ title: "S" }));
+      t.assert.deepStrictEqual(urls, ["/posts/b/"]);
+      t.assert.strictEqual(read("list-1/index.html"), "A,S,");
+
+      // A template change still emits every written page’s map
+      urls.length = 0;
+      await trigger("posts/a.njk", fs.readFileSync(path.join(dir, "posts/a.njk"), "utf8").replace("title: A", "title: Z"));
+      t.assert.deepStrictEqual(urls.sort(), ["/list-1/", "/list-2/", "/list-3/", "/posts/a/"]);
+    });
+  }
+
   test("Without the feature, an incremental build writes and reloads once", async (t) => {
     let dir = createProject("off");
     let { trigger, read } = await getWatchInstance(dir, { staged: false });

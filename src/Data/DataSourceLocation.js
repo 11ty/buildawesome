@@ -435,6 +435,8 @@ export class DataMap {
 	// Each source node’s located values, built once and kept for the build, as the same collection is passed to
 	// filters on every page: node => its index (see `#getIndex`). Cleared as each build starts
 	static #indexes = new WeakMap();
+	// Each argument’s registered descendants, kept for the build the same way: node => `[{ target, …paths, entries }]`
+	static #descendants = new WeakMap();
 	// Nodes the index walks have visited, for tests
 	static #indexVisits = 0;
 
@@ -500,6 +502,7 @@ export class DataMap {
 	// A build is starting, whose data (and so its source nodes) may have changed since the last
 	static clearIndexCache() {
 		DataMap.#indexes = new WeakMap();
+		DataMap.#descendants = new WeakMap();
 		markerValues.clear();
 	}
 
@@ -598,6 +601,60 @@ export class DataMap {
 		return proxy;
 	}
 
+	// A container’s descendants with their nodes and paths, in walk order, each with its parent’s index
+	static #getDescendants(target, node, paths) {
+		let entries = [];
+		let seen = new Set([target]);
+		let walk = (target, node, paths, parent) => {
+			let isArray = Array.isArray(target);
+			for (let key in node) {
+				if (!isContainer(node[key])) {
+					continue;
+				}
+				let descriptor = Object.getOwnPropertyDescriptor(target, key);
+				if (!descriptor || !("value" in descriptor) || seen.has(descriptor.value)) {
+					continue;
+				}
+				seen.add(descriptor.value);
+				let childPaths = {
+					accessPath: DataMap.cascadePath(paths.accessPath, key, isArray),
+					cascadePath: DataMap.cascadePath(paths.cascadePath, key, isArray),
+				};
+				let index = entries.length;
+				entries.push({ target: descriptor.value, node: node[key], paths: childPaths, parent });
+				if (isContainer(descriptor.value) && isContainer(node[key])) {
+					walk(descriptor.value, node[key], childPaths, index);
+				}
+			}
+		};
+		walk(target, node, paths, -1);
+		return entries;
+	}
+
+	// The descendant walk is kept for the build, as the same collection is passed to filters on every page
+	static #getCachedDescendants(target, node, paths) {
+		let cached = DataMap.#descendants
+			.get(node)
+			?.find(
+				(entry) =>
+					entry.target === target &&
+					entry.accessPath === paths.accessPath &&
+					entry.cascadePath === paths.cascadePath,
+			);
+		if (!cached) {
+			cached = {
+				target,
+				accessPath: paths.accessPath,
+				cascadePath: paths.cascadePath,
+				entries: DataMap.#getDescendants(target, node, paths),
+			};
+			let list = DataMap.#descendants.get(node) || [];
+			list.push(cached);
+			DataMap.#descendants.set(node, list);
+		}
+		return cached.entries;
+	}
+
 	// Index descendants without triggering getters (e.g. `templateContent`)
 	#register(target, node, paths = {}) {
 		if (!isContainer(target) || !isContainer(node)) {
@@ -607,17 +664,18 @@ export class DataMap {
 			this.#nodes.set(target, node);
 			this.#cascadePaths.set(target, paths);
 		}
-		for (let key in node) {
-			if (!isContainer(node[key])) {
+		// One registered already is not walked into, nor is anything under it
+		let skipped = new Set();
+		let entries = DataMap.#getCachedDescendants(target, node, paths);
+		for (let index = 0; index < entries.length; index++) {
+			let entry = entries[index];
+			if (skipped.has(entry.parent) || this.#nodes.has(entry.target)) {
+				skipped.add(index);
 				continue;
 			}
-			let descriptor = Object.getOwnPropertyDescriptor(target, key);
-			if (descriptor && "value" in descriptor && !this.#nodes.has(descriptor.value)) {
-				let isArray = Array.isArray(target);
-				this.#register(descriptor.value, node[key], {
-					accessPath: DataMap.cascadePath(paths.accessPath, key, isArray),
-					cascadePath: DataMap.cascadePath(paths.cascadePath, key, isArray),
-				});
+			if (isContainer(entry.target) && isContainer(entry.node)) {
+				this.#nodes.set(entry.target, entry.node);
+				this.#cascadePaths.set(entry.target, entry.paths);
 			}
 		}
 	}

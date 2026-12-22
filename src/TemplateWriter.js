@@ -2,6 +2,7 @@ import { TemplatePath, isPlainObject } from "@11ty/eleventy-utils";
 
 import Template from "./Template.js";
 import TemplateMap from "./TemplateMap.js";
+import { SIDECAR_SUFFIX } from "./Data/Editable.js";
 import BaseError from "./Errors/BaseError.js";
 import ErrorUtil from "./Errors/ErrorUtil.js";
 import { createDebug } from "./Util/DebugLogUtil.js";
@@ -22,6 +23,8 @@ class TemplateWriter {
 	// An incremental build can have no changed files (cold start), Issue #4475
 	#isIncremental = false;
 	#isStagedIncremental = false;
+	// The templates whose data maps are rendered in an incremental build, or undefined for all of them
+	#dataMapPaths;
 	#isStagedBuild = false;
 
 	constructor(
@@ -243,6 +246,8 @@ class TemplateWriter {
 		let promises = [];
 		for (let path of paths) {
 			let { template: tmpl } = this.createTemplate(path, to);
+			// Before pagination clones it
+			tmpl.skipDataMap = Boolean(this.#dataMapPaths) && !this.#dataMapPaths.has(tmpl.inputPath);
 
 			// Note: removed a fix here to fetch missing templateRender instances
 			// that was tested as no longer needed (Issue #3170)
@@ -386,6 +391,7 @@ class TemplateWriter {
 		let promises = [];
 		for (let path of paths) {
 			let { template: tmpl, wasCached } = this.createTemplate(path, to);
+			tmpl.skipDataMap = false;
 			// Render overrides are only used when `--ignore-initial` is in play and an initial build is not run
 			if (ignoreInitialBuild) {
 				tmpl.setRenderableOverride(false); // disable render
@@ -427,6 +433,10 @@ class TemplateWriter {
 		let added = Object.keys(incrementalFileShapes).filter(
 			(path) => !this.#incrementalFiles.includes(path),
 		);
+		// Every change a page’s own sidecar: only those pages’ data maps change
+		let isSidecarEdit =
+			added.length > 0 && this.#incrementalFiles.every((path) => path.endsWith(SIDECAR_SUFFIX));
+		this.#dataMapPaths = isSidecarEdit ? new Set(added) : undefined;
 		if (added.length > 0) {
 			this.#incrementalFiles = [...this.#incrementalFiles, ...added];
 		}
