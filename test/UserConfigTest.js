@@ -395,6 +395,15 @@ test("configureFeatures keeps each setter’s validation", (t) => {
   });
 });
 
+test("hasConfigureFeature", (t) => {
+  let userCfg = new UserConfig();
+  t.assert.strictEqual(userCfg.hasConfigureFeature("collections"), true);
+  t.assert.strictEqual(userCfg.hasConfigureFeature("stagedIncremental"), true);
+  t.assert.strictEqual(userCfg.hasConfigureFeature("dataDeepMerge"), true);
+  t.assert.strictEqual(userCfg.hasConfigureFeature("inputDirectory"), false);
+  t.assert.strictEqual(userCfg.hasConfigureFeature("toString"), false);
+});
+
 test("setServerOptions merges `onRequest` routes and `middleware` from each call", (t) => {
   let userCfg = new UserConfig();
   let pluginRoute = () => "plugin";

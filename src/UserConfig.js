@@ -1230,6 +1230,11 @@ export default class UserConfig {
 		}
 	}
 
+	// Lets plugins test whether `configureFeatures` supports a feature in this version
+	hasConfigureFeature(name) {
+		return Object.hasOwn(FEATURE_SETTERS, name) || Object.hasOwn(this.features, name);
+	}
+
 	// "passthrough" is the default, no other value is explicitly required in code
 	// but opt-out via "copy" is suggested
 	setServerPassthroughCopyBehavior(behavior) {
