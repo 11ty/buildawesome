@@ -151,7 +151,7 @@
 		"@11ty/node-version-check": "^1.0.1",
 		"@11ty/nunjucks": "^4.0.0-alpha.5",
 		"@11ty/parse-date-strings": "^2.0.6",
-		"@11ty/posthtml-core": "^1.0.1",
+		"@11ty/posthtml-core": "^1.2.0",
 		"@11ty/posthtml-urls": "^2.0.0",
 		"@11ty/recursive-copy": "^5.2.0",
 		"@sindresorhus/slugify": "^4.0.1",
