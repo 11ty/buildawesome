@@ -1,4 +1,4 @@
-import posthtml from "posthtml";
+import posthtml from "@11ty/posthtml-core";
 import urls from "@11ty/posthtml-urls";
 import { FilePathUtil } from "./FilePathUtil.js";
 
@@ -40,7 +40,7 @@ class HtmlTransformer {
 
 	// context is important as it is used in html base plugin for page specific URL
 	static _getPosthtmlInstance(callbacks = [], plugins = [], context = {}) {
-		let inst = posthtml();
+		let inst = posthtml({ parser: "htmlparser2" });
 
 		// already sorted by priority when added
 		for (let { fn: plugin, options } of plugins) {
